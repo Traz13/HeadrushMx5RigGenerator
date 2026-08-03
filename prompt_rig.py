@@ -5,10 +5,13 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from openai import OpenAI
+from dotenv import load_dotenv
 
 from rig_ai_agent import RigAIAgent, RigAIAgentConfig
 from headrush_effects_library_embedded import LIBRARY, get_library
 
+env_path = Path(__file__).resolve().parent / ".env"
+load_dotenv(env_path)
 
 # ---------------------------------------------------------
 # LLM Context Builder
@@ -151,7 +154,16 @@ def extract_json_object(text: str) -> str:
 # LLM Call
 # ---------------------------------------------------------
 def call_llm_for_rig_spec(prompt: str, agent, model_name: str = "gpt-5") -> str:
-    client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
+    #client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
+    api_key = os.getenv("OPENAI_API_KEY")
+
+    if not api_key:
+        raise RuntimeError(
+            f"OPENAI_API_KEY was not found."
+        )
+
+    client = OpenAI(api_key=api_key)
+
     full_library = get_library()
 
     system_prompt = agent.system_prompt()
@@ -328,9 +340,9 @@ def main():
 
     parser.add_argument("prompt", type=str)
 
-    parser.add_argument("--rig-dir", required=True)
+    parser.add_argument("--rig-dir", default="./Rigs", help="Directory containing rig files (default: ./Rigs)")
 
-    parser.add_argument("--output-dir", required=True)
+    parser.add_argument("--output-dir", default="./OutRigs", help="Directory for generated output (default: ./OutRigs)")
 
     parser.add_argument("--model", default="gpt-5")
 
