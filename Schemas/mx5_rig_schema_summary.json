@@ -1,5 +1,5 @@
 {
-  "rig_count": 20,
+  "rig_count": 15,
   "source_files": [
     "001 HOW DOES IT FEEL.rig",
     "017 PURPLE BIKE.rig",
@@ -15,76 +15,67 @@
     "255 PUNK.rig",
     "257 HOME-AGE.rig",
     "259 FUNKY BASS.rig",
-    "268 +WDW-ROTARY.rig",
-    "GOAT.rig",
-    "GOAT2.rig",
-    "POLYPHIA.rig",
-    "POLYPHIA2.rig",
-    "safe_test_generated.rig"
+    "268 +WDW-ROTARY.rig"
   ],
   "content_top_level_keys": {
-    "FootSwitch": 20,
-    "Pedal1": 20,
-    "Pedal2": 20,
-    "RigEncoder": 16,
-    "data": 20,
-    "info": 20
+    "FootSwitch": 15,
+    "Pedal1": 15,
+    "Pedal2": 15,
+    "RigEncoder": 15,
+    "data": 15,
+    "info": 15
   },
   "patch_child_presence": [
     [
       "Chain",
-      20
+      15
     ],
     [
       "Rig",
-      20
+      15
     ],
     [
       "Input",
-      20
+      15
     ],
     [
       "Output",
-      20
+      15
     ],
     [
       "Amp",
-      20
+      15
     ],
     [
       "Cab",
-      17
-    ],
-    [
-      "DynIII Comp",
-      12
+      15
     ],
     [
       "Volume",
       11
     ],
     [
-      "Graphic EQ",
+      "DynIII Comp",
       8
     ],
     [
       "White Boost",
-      8
+      5
     ],
     [
       "Eleven Reverb",
-      7
-    ],
-    [
-      "Para EQ",
-      7
+      5
     ],
     [
       "AIR Reverb",
-      6
+      5
     ],
     [
-      "Dyn Delay",
+      "Para EQ",
+      5
+    ],
+    [
+      "Graphic EQ",
       4
     ],
     [
@@ -96,11 +87,11 @@
       4
     ],
     [
-      "Mix",
-      4
+      "Spring Reverb",
+      3
     ],
     [
-      "Multi Chorus",
+      "Dyn Delay",
       3
     ],
     [
@@ -108,23 +99,11 @@
       3
     ],
     [
-      "Spring Reverb",
-      3
-    ],
-    [
-      "AIR Delay",
+      "Multi Chorus",
       2
     ],
     [
-      "IR",
-      2
-    ],
-    [
-      "Chorus",
-      2
-    ],
-    [
-      "Rotary",
+      "Tri Fuzz",
       2
     ],
     [
@@ -136,11 +115,11 @@
       2
     ],
     [
-      "Cab 2",
+      "Rotary",
       2
     ],
     [
-      "Tri Fuzz",
+      "Cab 2",
       2
     ],
     [
@@ -148,11 +127,11 @@
       1
     ],
     [
-      "White Boost 2",
+      "Chorus",
       1
     ],
     [
-      "Graphic EQ 2",
+      "Shine Wah",
       1
     ],
     [
@@ -165,14 +144,6 @@
     ],
     [
       "Tape Echo 2",
-      1
-    ],
-    [
-      "Gate",
-      1
-    ],
-    [
-      "Shine Wah",
       1
     ],
     [
@@ -190,23 +161,22 @@
     [
       "Para EQ 2",
       1
-    ],
-    [
-      "Noise Filter",
-      1
     ]
   ],
   "archetypes": [
     {
-      "count": 2,
+      "count": 1,
       "patch_childorder": [
         "Chain",
         "Rig",
         "Input",
         "Output",
-        "AIR Reverb",
+        "White Boost",
+        "DynIII Comp",
         "Amp",
-        "Cab"
+        "Cab",
+        "Volume",
+        "Spring Reverb"
       ]
     },
     {
@@ -222,23 +192,6 @@
         "Amp",
         "Cab",
         "Dyn Delay",
-        "Eleven Reverb",
-        "Volume"
-      ]
-    },
-    {
-      "count": 1,
-      "patch_childorder": [
-        "Chain",
-        "Rig",
-        "Input",
-        "Output",
-        "Gray Comp",
-        "Para EQ",
-        "Green JRC-OD",
-        "Amp",
-        "Cab",
-        "Graphic EQ",
         "Eleven Reverb",
         "Volume"
       ]
@@ -268,11 +221,9 @@
         "Rig",
         "Input",
         "Output",
-        "DynIII Comp",
-        "Amp",
-        "Cab",
         "AIR Reverb",
-        "Volume"
+        "Amp",
+        "Cab"
       ]
     },
     {
@@ -282,47 +233,14 @@
         "Rig",
         "Input",
         "Output",
+        "Gray Comp",
+        "Para EQ",
         "Green JRC-OD",
         "Amp",
         "Cab",
-        "AIR Reverb",
-        "Para EQ",
-        "Stereo Doubler",
-        "Volume"
-      ]
-    },
-    {
-      "count": 1,
-      "patch_childorder": [
-        "Chain",
-        "Rig",
-        "Input",
-        "Output",
-        "Mix",
-        "DynIII Comp",
-        "White Boost",
-        "White Boost 2",
         "Graphic EQ",
-        "Graphic EQ 2",
-        "Multi Chorus",
-        "Amp",
-        "AIR Delay",
-        "IR"
-      ]
-    },
-    {
-      "count": 1,
-      "patch_childorder": [
-        "Chain",
-        "Rig",
-        "Input",
-        "Output",
-        "White Boost",
-        "DynIII Comp",
-        "Amp",
-        "Cab",
-        "Volume",
-        "Spring Reverb"
+        "Eleven Reverb",
+        "Volume"
       ]
     },
     {
@@ -340,6 +258,38 @@
         "Dyn Delay",
         "Eleven Reverb",
         "Volume"
+      ]
+    },
+    {
+      "count": 1,
+      "patch_childorder": [
+        "Chain",
+        "Rig",
+        "Input",
+        "Output",
+        "Tri Fuzz",
+        "Stereo Doubler",
+        "Amp",
+        "Cab",
+        "Volume",
+        "Spring Reverb"
+      ]
+    },
+    {
+      "count": 1,
+      "patch_childorder": [
+        "Chain",
+        "Rig",
+        "Input",
+        "Output",
+        "Shine Wah",
+        "DynIII Comp",
+        "Orange Phaser",
+        "Amp",
+        "Cab",
+        "BBD Delay",
+        "Eleven Reverb",
+        "Graphic EQ"
       ]
     },
     {
@@ -367,90 +317,6 @@
         "Rig",
         "Input",
         "Output",
-        "Green JRC-OD",
-        "Amp",
-        "Cab",
-        "DynIII Comp",
-        "Para EQ",
-        "AIR Reverb",
-        "Volume"
-      ]
-    },
-    {
-      "count": 1,
-      "patch_childorder": [
-        "Chain",
-        "Rig",
-        "Input",
-        "Output",
-        "Mix",
-        "Amp",
-        "DynIII Comp",
-        "Para EQ",
-        "Chorus",
-        "Eleven Reverb",
-        "Graphic EQ"
-      ]
-    },
-    {
-      "count": 1,
-      "patch_childorder": [
-        "Chain",
-        "Rig",
-        "Input",
-        "Output",
-        "Mix",
-        "Gate",
-        "White Boost",
-        "DynIII Comp",
-        "Graphic EQ",
-        "Amp",
-        "Cab",
-        "Dyn Delay",
-        "Eleven Reverb"
-      ]
-    },
-    {
-      "count": 1,
-      "patch_childorder": [
-        "Chain",
-        "Rig",
-        "Input",
-        "Output",
-        "Shine Wah",
-        "DynIII Comp",
-        "Orange Phaser",
-        "Amp",
-        "Cab",
-        "BBD Delay",
-        "Eleven Reverb",
-        "Graphic EQ"
-      ]
-    },
-    {
-      "count": 1,
-      "patch_childorder": [
-        "Chain",
-        "Rig",
-        "Input",
-        "Output",
-        "DynIII Comp",
-        "Para EQ",
-        "Amp",
-        "Cab",
-        "Rotary",
-        "Cab 2",
-        "Graphic EQ",
-        "Volume"
-      ]
-    },
-    {
-      "count": 1,
-      "patch_childorder": [
-        "Chain",
-        "Rig",
-        "Input",
-        "Output",
         "Volume",
         "Stereo Doubler",
         "White Boost",
@@ -469,12 +335,29 @@
         "Rig",
         "Input",
         "Output",
-        "Tri Fuzz",
-        "Stereo Doubler",
+        "Green JRC-OD",
         "Amp",
         "Cab",
-        "Volume",
-        "Spring Reverb"
+        "AIR Reverb",
+        "Para EQ",
+        "Stereo Doubler",
+        "Volume"
+      ]
+    },
+    {
+      "count": 1,
+      "patch_childorder": [
+        "Chain",
+        "Rig",
+        "Input",
+        "Output",
+        "Green JRC-OD",
+        "Amp",
+        "Cab",
+        "DynIII Comp",
+        "Para EQ",
+        "AIR Reverb",
+        "Volume"
       ]
     },
     {
@@ -504,15 +387,28 @@
         "Rig",
         "Input",
         "Output",
-        "Mix",
-        "Noise Filter",
         "DynIII Comp",
-        "White Boost",
-        "Graphic EQ",
         "Amp",
+        "Cab",
+        "AIR Reverb",
+        "Volume"
+      ]
+    },
+    {
+      "count": 1,
+      "patch_childorder": [
+        "Chain",
+        "Rig",
+        "Input",
+        "Output",
+        "DynIII Comp",
         "Para EQ",
-        "IR",
-        "AIR Delay"
+        "Amp",
+        "Cab",
+        "Rotary",
+        "Cab 2",
+        "Graphic EQ",
+        "Volume"
       ]
     }
   ],
@@ -525,10 +421,6 @@
         ],
         [
           "DynIII Comp",
-          3
-        ],
-        [
-          "AIR Reverb",
           2
         ],
         [
@@ -536,23 +428,19 @@
           1
         ],
         [
+          "AIR Reverb",
+          1
+        ],
+        [
           "Gray Comp",
           1
         ],
         [
-          "Black Wah",
-          1
-        ],
-        [
-          "Amp",
-          1
-        ],
-        [
-          "Gate",
-          1
-        ],
-        [
           "Shine Wah",
+          1
+        ],
+        [
+          "Black Wah",
           1
         ],
         [
@@ -561,20 +449,12 @@
         ],
         [
           "Amp 2",
-          1
-        ],
-        [
-          "Noise Filter",
           1
         ]
       ],
       "non_empty": [
         [
           "DynIII Comp",
-          3
-        ],
-        [
-          "AIR Reverb",
           2
         ],
         [
@@ -582,23 +462,19 @@
           1
         ],
         [
+          "AIR Reverb",
+          1
+        ],
+        [
           "Gray Comp",
           1
         ],
         [
-          "Black Wah",
-          1
-        ],
-        [
-          "Amp",
-          1
-        ],
-        [
-          "Gate",
-          1
-        ],
-        [
           "Shine Wah",
+          1
+        ],
+        [
+          "Black Wah",
           1
         ],
         [
@@ -607,10 +483,6 @@
         ],
         [
           "Amp 2",
-          1
-        ],
-        [
-          "Noise Filter",
           1
         ]
       ]
@@ -619,11 +491,11 @@
       "observed": [
         [
           "Empty Slot",
-          8
+          6
         ],
         [
           "White Boost",
-          5
+          3
         ],
         [
           "Para EQ",
@@ -643,17 +515,13 @@
         ],
         [
           "Cab 2",
-          1
-        ],
-        [
-          "DynIII Comp",
           1
         ]
       ],
       "non_empty": [
         [
           "White Boost",
-          5
+          3
         ],
         [
           "Para EQ",
@@ -673,10 +541,6 @@
         ],
         [
           "Cab 2",
-          1
-        ],
-        [
-          "DynIII Comp",
           1
         ]
       ]
@@ -685,30 +549,14 @@
       "observed": [
         [
           "Empty Slot",
-          7
+          6
         ],
         [
           "DynIII Comp",
-          5
-        ],
-        [
-          "White Boost",
-          2
+          3
         ],
         [
           "Green JRC-OD",
-          1
-        ],
-        [
-          "White Boost 2",
-          1
-        ],
-        [
-          "Tape Echo 2",
-          1
-        ],
-        [
-          "Amp",
           1
         ],
         [
@@ -716,33 +564,29 @@
           1
         ],
         [
+          "Tape Echo 2",
+          1
+        ],
+        [
+          "White Boost",
+          1
+        ],
+        [
           "Para EQ",
+          1
+        ],
+        [
+          "Amp",
           1
         ]
       ],
       "non_empty": [
         [
           "DynIII Comp",
-          5
-        ],
-        [
-          "White Boost",
-          2
+          3
         ],
         [
           "Green JRC-OD",
-          1
-        ],
-        [
-          "White Boost 2",
-          1
-        ],
-        [
-          "Tape Echo 2",
-          1
-        ],
-        [
-          "Amp",
           1
         ],
         [
@@ -750,7 +594,19 @@
           1
         ],
         [
+          "Tape Echo 2",
+          1
+        ],
+        [
+          "White Boost",
+          1
+        ],
+        [
           "Para EQ",
+          1
+        ],
+        [
+          "Amp",
           1
         ]
       ]
@@ -759,11 +615,7 @@
       "observed": [
         [
           "Empty Slot",
-          10
-        ],
-        [
-          "Graphic EQ",
-          2
+          8
         ],
         [
           "Stereo Doubler",
@@ -778,15 +630,11 @@
           1
         ],
         [
-          "Spring Reverb",
-          1
-        ],
-        [
-          "Para EQ",
-          1
-        ],
-        [
           "Orange Phaser",
+          1
+        ],
+        [
+          "Spring Reverb",
           1
         ],
         [
@@ -796,10 +644,6 @@
       ],
       "non_empty": [
         [
-          "Graphic EQ",
-          2
-        ],
-        [
           "Stereo Doubler",
           2
         ],
@@ -812,15 +656,11 @@
           1
         ],
         [
-          "Spring Reverb",
-          1
-        ],
-        [
-          "Para EQ",
-          1
-        ],
-        [
           "Orange Phaser",
+          1
+        ],
+        [
+          "Spring Reverb",
           1
         ],
         [
@@ -833,7 +673,7 @@
       "observed": [
         [
           "Empty Slot",
-          8
+          7
         ],
         [
           "Green JRC-OD",
@@ -848,10 +688,6 @@
           1
         ],
         [
-          "Graphic EQ 2",
-          1
-        ],
-        [
           "DynIII Comp",
           1
         ],
@@ -860,23 +696,11 @@
           1
         ],
         [
-          "Chorus",
-          1
-        ],
-        [
-          "Amp",
-          1
-        ],
-        [
-          "Cab",
-          1
-        ],
-        [
           "Gray Comp",
           1
         ],
         [
-          "Graphic EQ",
+          "Cab",
           1
         ]
       ],
@@ -894,10 +718,6 @@
           1
         ],
         [
-          "Graphic EQ 2",
-          1
-        ],
-        [
           "DynIII Comp",
           1
         ],
@@ -906,23 +726,11 @@
           1
         ],
         [
-          "Chorus",
-          1
-        ],
-        [
-          "Amp",
-          1
-        ],
-        [
-          "Cab",
-          1
-        ],
-        [
           "Gray Comp",
           1
         ],
         [
-          "Graphic EQ",
+          "Cab",
           1
         ]
       ]
@@ -931,23 +739,11 @@
       "observed": [
         [
           "Amp",
-          14
+          12
         ],
         [
           "Empty Slot",
           2
-        ],
-        [
-          "Multi Chorus",
-          1
-        ],
-        [
-          "Eleven Reverb",
-          1
-        ],
-        [
-          "Cab",
-          1
         ],
         [
           "Tri Fuzz",
@@ -957,19 +753,7 @@
       "non_empty": [
         [
           "Amp",
-          14
-        ],
-        [
-          "Multi Chorus",
-          1
-        ],
-        [
-          "Eleven Reverb",
-          1
-        ],
-        [
-          "Cab",
-          1
+          12
         ],
         [
           "Tri Fuzz",
@@ -981,26 +765,10 @@
       "observed": [
         [
           "Cab",
-          12
-        ],
-        [
-          "Amp",
-          2
+          11
         ],
         [
           "White Boost",
-          1
-        ],
-        [
-          "Graphic EQ",
-          1
-        ],
-        [
-          "Dyn Delay",
-          1
-        ],
-        [
-          "Rotary",
           1
         ],
         [
@@ -1008,33 +776,21 @@
           1
         ],
         [
-          "Para EQ",
+          "Amp",
+          1
+        ],
+        [
+          "Rotary",
           1
         ]
       ],
       "non_empty": [
         [
           "Cab",
-          12
-        ],
-        [
-          "Amp",
-          2
+          11
         ],
         [
           "White Boost",
-          1
-        ],
-        [
-          "Graphic EQ",
-          1
-        ],
-        [
-          "Dyn Delay",
-          1
-        ],
-        [
-          "Rotary",
           1
         ],
         [
@@ -1042,7 +798,11 @@
           1
         ],
         [
-          "Para EQ",
+          "Amp",
+          1
+        ],
+        [
+          "Rotary",
           1
         ]
       ]
@@ -1050,11 +810,11 @@
     "ModuleType8": {
       "observed": [
         [
-          "Empty Slot",
-          6
+          "Volume",
+          3
         ],
         [
-          "Volume",
+          "Empty Slot",
           3
         ],
         [
@@ -1066,23 +826,7 @@
           1
         ],
         [
-          "AIR Reverb",
-          1
-        ],
-        [
           "Orange Phaser",
-          1
-        ],
-        [
-          "DynIII Comp",
-          1
-        ],
-        [
-          "Eleven Reverb",
-          1
-        ],
-        [
-          "Cab 2",
           1
         ],
         [
@@ -1090,11 +834,19 @@
           1
         ],
         [
+          "AIR Reverb",
+          1
+        ],
+        [
+          "DynIII Comp",
+          1
+        ],
+        [
           "Cab",
           1
         ],
         [
-          "IR",
+          "Cab 2",
           1
         ]
       ],
@@ -1112,23 +864,7 @@
           1
         ],
         [
-          "AIR Reverb",
-          1
-        ],
-        [
           "Orange Phaser",
-          1
-        ],
-        [
-          "DynIII Comp",
-          1
-        ],
-        [
-          "Eleven Reverb",
-          1
-        ],
-        [
-          "Cab 2",
           1
         ],
         [
@@ -1136,11 +872,19 @@
           1
         ],
         [
+          "AIR Reverb",
+          1
+        ],
+        [
+          "DynIII Comp",
+          1
+        ],
+        [
           "Cab",
           1
         ],
         [
-          "IR",
+          "Cab 2",
           1
         ]
       ]
@@ -1149,19 +893,11 @@
       "observed": [
         [
           "Empty Slot",
-          9
+          6
         ],
         [
           "Eleven Reverb",
           3
-        ],
-        [
-          "Para EQ",
-          2
-        ],
-        [
-          "AIR Delay",
-          2
         ],
         [
           "Spring Reverb",
@@ -1169,6 +905,10 @@
         ],
         [
           "BBD Delay",
+          2
+        ],
+        [
+          "Para EQ",
           2
         ]
       ],
@@ -1178,19 +918,15 @@
           3
         ],
         [
-          "Para EQ",
-          2
-        ],
-        [
-          "AIR Delay",
-          2
-        ],
-        [
           "Spring Reverb",
           2
         ],
         [
           "BBD Delay",
+          2
+        ],
+        [
+          "Para EQ",
           2
         ]
       ]
@@ -1199,7 +935,7 @@
       "observed": [
         [
           "Empty Slot",
-          10
+          6
         ],
         [
           "AIR Reverb",
@@ -1210,11 +946,7 @@
           1
         ],
         [
-          "Stereo Doubler",
-          1
-        ],
-        [
-          "IR",
+          "Eleven Reverb",
           1
         ],
         [
@@ -1222,15 +954,15 @@
           1
         ],
         [
-          "Eleven Reverb",
-          1
-        ],
-        [
-          "Graphic EQ",
+          "Stereo Doubler",
           1
         ],
         [
           "DynIII Comp",
+          1
+        ],
+        [
+          "Graphic EQ",
           1
         ]
       ],
@@ -1244,11 +976,7 @@
           1
         ],
         [
-          "Stereo Doubler",
-          1
-        ],
-        [
-          "IR",
+          "Eleven Reverb",
           1
         ],
         [
@@ -1256,15 +984,15 @@
           1
         ],
         [
-          "Eleven Reverb",
-          1
-        ],
-        [
-          "Graphic EQ",
+          "Stereo Doubler",
           1
         ],
         [
           "DynIII Comp",
+          1
+        ],
+        [
+          "Graphic EQ",
           1
         ]
       ]
@@ -1272,12 +1000,12 @@
     "ModuleType11": {
       "observed": [
         [
-          "Empty Slot",
-          8
-        ],
-        [
           "Volume",
           7
+        ],
+        [
+          "Empty Slot",
+          3
         ],
         [
           "Cab",
@@ -1322,9 +1050,9 @@
   },
   "block_report": {
     "Amp": {
-      "observed_in": 20,
-      "variant_count": 2,
-      "canonical_source_file": "017 PURPLE BIKE.rig",
+      "observed_in": 15,
+      "variant_count": 1,
+      "canonical_source_file": "001 HOW DOES IT FEEL.rig",
       "canonical_childorder": [
         "PresetName",
         "PresetName2",
@@ -1395,18 +1123,18 @@
       ],
       "variants": [
         {
-          "count": 16,
+          "count": 15,
           "source_files": [
+            "001 HOW DOES IT FEEL.rig",
             "017 PURPLE BIKE.rig",
+            "023 SWELLA.rig",
             "084 JUMP SWING.rig",
             "107 DJENT DJENT.rig",
-            "023 SWELLA.rig",
-            "259 FUNKY BASS.rig",
-            "252 METAL 1.rig",
-            "001 HOW DOES IT FEEL.rig",
             "127 SUMMER SOLO.rig",
-            "safe_test_generated.rig",
-            "243 BLUE.rig"
+            "209 YOUR PET FUZZ.rig",
+            "226 FUNK IT.rig",
+            "243 BLUE.rig",
+            "251 SOLD OUT.rig"
           ],
           "childorder": [
             "PresetName",
@@ -1476,126 +1204,13 @@
             "Type",
             "Type2"
           ]
-        },
-        {
-          "count": 4,
-          "source_files": [
-            "POLYPHIA.rig",
-            "GOAT.rig",
-            "GOAT2.rig",
-            "POLYPHIA2.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "PresetName2",
-            "TremSync",
-            "Doubling",
-            "DoubleStates",
-            "On",
-            "Colour",
-            "Type",
-            "Bright",
-            "Bottom",
-            "MidBoost",
-            "Intensity",
-            "Level",
-            "ChorusMode",
-            "StereoAmp",
-            "Treble",
-            "Mid",
-            "MidFreq",
-            "Bass",
-            "Presence",
-            "Resonance",
-            "GainSwitch",
-            "GainA",
-            "GainB",
-            "TremSpeed",
-            "TremDepth",
-            "Master",
-            "Tremolo",
-            "JCDistortion",
-            "Type2",
-            "Bright2",
-            "Bottom2",
-            "MidBoost2",
-            "Intensity2",
-            "Level2",
-            "ChorusMode2",
-            "StereoAmp2",
-            "Treble2",
-            "Mid2",
-            "MidFreq2",
-            "Bass2",
-            "Presence2",
-            "Resonance2",
-            "GainSwitch2",
-            "GainA2",
-            "GainB2",
-            "TremSpeed2",
-            "TremDepth2",
-            "Master2",
-            "JCDistortion2"
-          ],
-          "child_keys": [
-            "Bass",
-            "Bass2",
-            "Bottom",
-            "Bottom2",
-            "Bright",
-            "Bright2",
-            "ChorusMode",
-            "ChorusMode2",
-            "Colour",
-            "DoubleStates",
-            "Doubling",
-            "GainA",
-            "GainA2",
-            "GainB",
-            "GainB2",
-            "GainSwitch",
-            "GainSwitch2",
-            "Intensity",
-            "Intensity2",
-            "JCDistortion",
-            "JCDistortion2",
-            "Level",
-            "Level2",
-            "Master",
-            "Master2",
-            "Mid",
-            "Mid2",
-            "MidBoost",
-            "MidBoost2",
-            "MidFreq",
-            "MidFreq2",
-            "On",
-            "Presence",
-            "Presence2",
-            "PresetName",
-            "PresetName2",
-            "Resonance",
-            "Resonance2",
-            "StereoAmp",
-            "StereoAmp2",
-            "Treble",
-            "Treble2",
-            "TremDepth",
-            "TremDepth2",
-            "TremSpeed",
-            "TremSpeed2",
-            "TremSync",
-            "Tremolo",
-            "Type",
-            "Type2"
-          ]
         }
       ]
     },
     "Cab": {
-      "observed_in": 17,
+      "observed_in": 15,
       "variant_count": 1,
-      "canonical_source_file": "017 PURPLE BIKE.rig",
+      "canonical_source_file": "001 HOW DOES IT FEEL.rig",
       "canonical_childorder": [
         "PresetName",
         "PresetName2",
@@ -1636,18 +1251,18 @@
       ],
       "variants": [
         {
-          "count": 17,
+          "count": 15,
           "source_files": [
+            "001 HOW DOES IT FEEL.rig",
             "017 PURPLE BIKE.rig",
+            "023 SWELLA.rig",
             "084 JUMP SWING.rig",
             "107 DJENT DJENT.rig",
-            "023 SWELLA.rig",
-            "259 FUNKY BASS.rig",
-            "252 METAL 1.rig",
-            "001 HOW DOES IT FEEL.rig",
             "127 SUMMER SOLO.rig",
-            "safe_test_generated.rig",
-            "243 BLUE.rig"
+            "209 YOUR PET FUZZ.rig",
+            "226 FUNK IT.rig",
+            "243 BLUE.rig",
+            "251 SOLD OUT.rig"
           ],
           "childorder": [
             "PresetName",
@@ -1691,9 +1306,9 @@
       ]
     },
     "Chain": {
-      "observed_in": 20,
+      "observed_in": 15,
       "variant_count": 1,
-      "canonical_source_file": "017 PURPLE BIKE.rig",
+      "canonical_source_file": "001 HOW DOES IT FEEL.rig",
       "canonical_childorder": [
         "Routing",
         "Tails",
@@ -1736,18 +1351,18 @@
       ],
       "variants": [
         {
-          "count": 20,
+          "count": 15,
           "source_files": [
+            "001 HOW DOES IT FEEL.rig",
             "017 PURPLE BIKE.rig",
+            "023 SWELLA.rig",
             "084 JUMP SWING.rig",
             "107 DJENT DJENT.rig",
-            "023 SWELLA.rig",
-            "259 FUNKY BASS.rig",
-            "252 METAL 1.rig",
-            "POLYPHIA.rig",
-            "001 HOW DOES IT FEEL.rig",
             "127 SUMMER SOLO.rig",
-            "safe_test_generated.rig"
+            "209 YOUR PET FUZZ.rig",
+            "226 FUNK IT.rig",
+            "243 BLUE.rig",
+            "251 SOLD OUT.rig"
           ],
           "childorder": [
             "Routing",
@@ -1792,9 +1407,377 @@
         }
       ]
     },
+    "DynIII Comp": {
+      "observed_in": 8,
+      "variant_count": 1,
+      "canonical_source_file": "001 HOW DOES IT FEEL.rig",
+      "canonical_childorder": [
+        "PresetName",
+        "On",
+        "Colour",
+        "Threshold",
+        "Attack",
+        "Release",
+        "Ratio",
+        "Knee",
+        "Gain"
+      ],
+      "canonical_child_keys": [
+        "Attack",
+        "Colour",
+        "Gain",
+        "Knee",
+        "On",
+        "PresetName",
+        "Ratio",
+        "Release",
+        "Threshold"
+      ],
+      "variants": [
+        {
+          "count": 8,
+          "source_files": [
+            "001 HOW DOES IT FEEL.rig",
+            "023 SWELLA.rig",
+            "127 SUMMER SOLO.rig",
+            "226 FUNK IT.rig",
+            "255 PUNK.rig",
+            "257 HOME-AGE.rig",
+            "259 FUNKY BASS.rig",
+            "268 +WDW-ROTARY.rig"
+          ],
+          "childorder": [
+            "PresetName",
+            "On",
+            "Colour",
+            "Threshold",
+            "Attack",
+            "Release",
+            "Ratio",
+            "Knee",
+            "Gain"
+          ],
+          "child_keys": [
+            "Attack",
+            "Colour",
+            "Gain",
+            "Knee",
+            "On",
+            "PresetName",
+            "Ratio",
+            "Release",
+            "Threshold"
+          ]
+        }
+      ]
+    },
+    "Input": {
+      "observed_in": 15,
+      "variant_count": 1,
+      "canonical_source_file": "001 HOW DOES IT FEEL.rig",
+      "canonical_childorder": [
+        "FilterThreshold",
+        "GateRelease",
+        "GateThresh",
+        "InputGain",
+        "PresetName"
+      ],
+      "canonical_child_keys": [
+        "FilterThreshold",
+        "GateRelease",
+        "GateThresh",
+        "InputGain",
+        "PresetName"
+      ],
+      "variants": [
+        {
+          "count": 15,
+          "source_files": [
+            "001 HOW DOES IT FEEL.rig",
+            "017 PURPLE BIKE.rig",
+            "023 SWELLA.rig",
+            "084 JUMP SWING.rig",
+            "107 DJENT DJENT.rig",
+            "127 SUMMER SOLO.rig",
+            "209 YOUR PET FUZZ.rig",
+            "226 FUNK IT.rig",
+            "243 BLUE.rig",
+            "251 SOLD OUT.rig"
+          ],
+          "childorder": [
+            "FilterThreshold",
+            "GateRelease",
+            "GateThresh",
+            "InputGain",
+            "PresetName"
+          ],
+          "child_keys": [
+            "FilterThreshold",
+            "GateRelease",
+            "GateThresh",
+            "InputGain",
+            "PresetName"
+          ]
+        }
+      ]
+    },
+    "Output": {
+      "observed_in": 15,
+      "variant_count": 1,
+      "canonical_source_file": "001 HOW DOES IT FEEL.rig",
+      "canonical_childorder": [
+        "PresetName",
+        "RigVolume",
+        "RigWidth",
+        "ToAmpGain"
+      ],
+      "canonical_child_keys": [
+        "PresetName",
+        "RigVolume",
+        "RigWidth",
+        "ToAmpGain"
+      ],
+      "variants": [
+        {
+          "count": 15,
+          "source_files": [
+            "001 HOW DOES IT FEEL.rig",
+            "017 PURPLE BIKE.rig",
+            "023 SWELLA.rig",
+            "084 JUMP SWING.rig",
+            "107 DJENT DJENT.rig",
+            "127 SUMMER SOLO.rig",
+            "209 YOUR PET FUZZ.rig",
+            "226 FUNK IT.rig",
+            "243 BLUE.rig",
+            "251 SOLD OUT.rig"
+          ],
+          "childorder": [
+            "PresetName",
+            "RigVolume",
+            "RigWidth",
+            "ToAmpGain"
+          ],
+          "child_keys": [
+            "PresetName",
+            "RigVolume",
+            "RigWidth",
+            "ToAmpGain"
+          ]
+        }
+      ]
+    },
+    "Rig": {
+      "observed_in": 15,
+      "variant_count": 1,
+      "canonical_source_file": "001 HOW DOES IT FEEL.rig",
+      "canonical_childorder": [
+        "PresetName",
+        "Tempo",
+        "TempoFromMaster"
+      ],
+      "canonical_child_keys": [
+        "PresetName",
+        "Tempo",
+        "TempoFromMaster"
+      ],
+      "variants": [
+        {
+          "count": 15,
+          "source_files": [
+            "001 HOW DOES IT FEEL.rig",
+            "017 PURPLE BIKE.rig",
+            "023 SWELLA.rig",
+            "084 JUMP SWING.rig",
+            "107 DJENT DJENT.rig",
+            "127 SUMMER SOLO.rig",
+            "209 YOUR PET FUZZ.rig",
+            "226 FUNK IT.rig",
+            "243 BLUE.rig",
+            "251 SOLD OUT.rig"
+          ],
+          "childorder": [
+            "PresetName",
+            "Tempo",
+            "TempoFromMaster"
+          ],
+          "child_keys": [
+            "PresetName",
+            "Tempo",
+            "TempoFromMaster"
+          ]
+        }
+      ]
+    },
+    "Spring Reverb": {
+      "observed_in": 3,
+      "variant_count": 1,
+      "canonical_source_file": "001 HOW DOES IT FEEL.rig",
+      "canonical_childorder": [
+        "Colour",
+        "Decay",
+        "DiffusionOn",
+        "Mix",
+        "On",
+        "PresetName",
+        "Tails",
+        "Tone",
+        "Width"
+      ],
+      "canonical_child_keys": [
+        "Colour",
+        "Decay",
+        "DiffusionOn",
+        "Mix",
+        "On",
+        "PresetName",
+        "Tails",
+        "Tone",
+        "Width"
+      ],
+      "variants": [
+        {
+          "count": 3,
+          "source_files": [
+            "001 HOW DOES IT FEEL.rig",
+            "209 YOUR PET FUZZ.rig",
+            "243 BLUE.rig"
+          ],
+          "childorder": [
+            "Colour",
+            "Decay",
+            "DiffusionOn",
+            "Mix",
+            "On",
+            "PresetName",
+            "Tails",
+            "Tone",
+            "Width"
+          ],
+          "child_keys": [
+            "Colour",
+            "Decay",
+            "DiffusionOn",
+            "Mix",
+            "On",
+            "PresetName",
+            "Tails",
+            "Tone",
+            "Width"
+          ]
+        }
+      ]
+    },
+    "Volume": {
+      "observed_in": 11,
+      "variant_count": 1,
+      "canonical_source_file": "001 HOW DOES IT FEEL.rig",
+      "canonical_childorder": [
+        "PresetName",
+        "On",
+        "Colour",
+        "Volume",
+        "MinVolume",
+        "Linear"
+      ],
+      "canonical_child_keys": [
+        "Colour",
+        "Linear",
+        "MinVolume",
+        "On",
+        "PresetName",
+        "Volume"
+      ],
+      "variants": [
+        {
+          "count": 11,
+          "source_files": [
+            "001 HOW DOES IT FEEL.rig",
+            "017 PURPLE BIKE.rig",
+            "023 SWELLA.rig",
+            "107 DJENT DJENT.rig",
+            "127 SUMMER SOLO.rig",
+            "209 YOUR PET FUZZ.rig",
+            "251 SOLD OUT.rig",
+            "252 METAL 1.rig",
+            "255 PUNK.rig",
+            "259 FUNKY BASS.rig"
+          ],
+          "childorder": [
+            "PresetName",
+            "On",
+            "Colour",
+            "Volume",
+            "MinVolume",
+            "Linear"
+          ],
+          "child_keys": [
+            "Colour",
+            "Linear",
+            "MinVolume",
+            "On",
+            "PresetName",
+            "Volume"
+          ]
+        }
+      ]
+    },
+    "White Boost": {
+      "observed_in": 5,
+      "variant_count": 1,
+      "canonical_source_file": "001 HOW DOES IT FEEL.rig",
+      "canonical_childorder": [
+        "PresetName",
+        "Gain",
+        "Treble",
+        "Bass",
+        "Volume",
+        "On",
+        "Colour"
+      ],
+      "canonical_child_keys": [
+        "Bass",
+        "Colour",
+        "Gain",
+        "On",
+        "PresetName",
+        "Treble",
+        "Volume"
+      ],
+      "variants": [
+        {
+          "count": 5,
+          "source_files": [
+            "001 HOW DOES IT FEEL.rig",
+            "017 PURPLE BIKE.rig",
+            "023 SWELLA.rig",
+            "243 BLUE.rig",
+            "251 SOLD OUT.rig"
+          ],
+          "childorder": [
+            "PresetName",
+            "Gain",
+            "Treble",
+            "Bass",
+            "Volume",
+            "On",
+            "Colour"
+          ],
+          "child_keys": [
+            "Bass",
+            "Colour",
+            "Gain",
+            "On",
+            "PresetName",
+            "Treble",
+            "Volume"
+          ]
+        }
+      ]
+    },
     "Dyn Delay": {
-      "observed_in": 4,
-      "variant_count": 2,
+      "observed_in": 3,
+      "variant_count": 1,
       "canonical_source_file": "017 PURPLE BIKE.rig",
       "canonical_childorder": [
         "Colour",
@@ -1876,54 +1859,12 @@
             "Tails",
             "Width"
           ]
-        },
-        {
-          "count": 1,
-          "source_files": [
-            "GOAT2.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "Sync",
-            "On",
-            "Colour",
-            "Delay",
-            "Feedback",
-            "Ratio",
-            "Width",
-            "Stereo",
-            "EnvFbk",
-            "EnvMix",
-            "EnvRate",
-            "LoCut",
-            "HiCut",
-            "Mix",
-            "Tails"
-          ],
-          "child_keys": [
-            "Colour",
-            "Delay",
-            "EnvFbk",
-            "EnvMix",
-            "EnvRate",
-            "Feedback",
-            "HiCut",
-            "LoCut",
-            "Mix",
-            "On",
-            "PresetName",
-            "Ratio",
-            "Stereo",
-            "Sync",
-            "Tails",
-            "Width"
-          ]
         }
       ]
     },
     "Eleven Reverb": {
-      "observed_in": 7,
-      "variant_count": 2,
+      "observed_in": 5,
+      "variant_count": 1,
       "canonical_source_file": "017 PURPLE BIKE.rig",
       "canonical_childorder": [
         "Colour",
@@ -1952,8 +1893,8 @@
           "count": 5,
           "source_files": [
             "017 PURPLE BIKE.rig",
-            "107 DJENT DJENT.rig",
             "023 SWELLA.rig",
+            "107 DJENT DJENT.rig",
             "127 SUMMER SOLO.rig",
             "226 FUNK IT.rig"
           ],
@@ -1979,40 +1920,11 @@
             "Tails",
             "Tone"
           ]
-        },
-        {
-          "count": 2,
-          "source_files": [
-            "GOAT.rig",
-            "GOAT2.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "Mode",
-            "Decay",
-            "Tone",
-            "Pre-Delay",
-            "Mix",
-            "On",
-            "Colour",
-            "Tails"
-          ],
-          "child_keys": [
-            "Colour",
-            "Decay",
-            "Mix",
-            "Mode",
-            "On",
-            "Pre-Delay",
-            "PresetName",
-            "Tails",
-            "Tone"
-          ]
         }
       ]
     },
     "Graphic EQ": {
-      "observed_in": 8,
+      "observed_in": 4,
       "variant_count": 1,
       "canonical_source_file": "017 PURPLE BIKE.rig",
       "canonical_childorder": [
@@ -2039,16 +1951,12 @@
       ],
       "variants": [
         {
-          "count": 8,
+          "count": 4,
           "source_files": [
             "017 PURPLE BIKE.rig",
             "107 DJENT DJENT.rig",
-            "POLYPHIA.rig",
-            "GOAT.rig",
-            "GOAT2.rig",
             "226 FUNK IT.rig",
-            "268 +WDW-ROTARY.rig",
-            "POLYPHIA2.rig"
+            "268 +WDW-ROTARY.rig"
           ],
           "childorder": [
             "PresetName",
@@ -2075,123 +1983,8 @@
         }
       ]
     },
-    "Input": {
-      "observed_in": 20,
-      "variant_count": 4,
-      "canonical_source_file": "017 PURPLE BIKE.rig",
-      "canonical_childorder": [
-        "FilterThreshold",
-        "GateRelease",
-        "GateThresh",
-        "InputGain",
-        "PresetName"
-      ],
-      "canonical_child_keys": [
-        "FilterThreshold",
-        "GateRelease",
-        "GateThresh",
-        "InputGain",
-        "PresetName"
-      ],
-      "variants": [
-        {
-          "count": 16,
-          "source_files": [
-            "017 PURPLE BIKE.rig",
-            "084 JUMP SWING.rig",
-            "107 DJENT DJENT.rig",
-            "023 SWELLA.rig",
-            "259 FUNKY BASS.rig",
-            "252 METAL 1.rig",
-            "001 HOW DOES IT FEEL.rig",
-            "127 SUMMER SOLO.rig",
-            "safe_test_generated.rig",
-            "243 BLUE.rig"
-          ],
-          "childorder": [
-            "FilterThreshold",
-            "GateRelease",
-            "GateThresh",
-            "InputGain",
-            "PresetName"
-          ],
-          "child_keys": [
-            "FilterThreshold",
-            "GateRelease",
-            "GateThresh",
-            "InputGain",
-            "PresetName"
-          ]
-        },
-        {
-          "count": 2,
-          "source_files": [
-            "GOAT.rig",
-            "GOAT2.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "InputGain",
-            "GateThresh",
-            "GateRelease",
-            "FilterThreshold",
-            "RigInput"
-          ],
-          "child_keys": [
-            "FilterThreshold",
-            "GateRelease",
-            "GateThresh",
-            "InputGain",
-            "PresetName",
-            "RigInput"
-          ]
-        },
-        {
-          "count": 1,
-          "source_files": [
-            "POLYPHIA2.rig"
-          ],
-          "childorder": [
-            "FilterThreshold",
-            "GateRelease",
-            "GateThresh",
-            "InputGain",
-            "PresetName",
-            "RigInput"
-          ],
-          "child_keys": [
-            "FilterThreshold",
-            "GateRelease",
-            "GateThresh",
-            "InputGain",
-            "PresetName",
-            "RigInput"
-          ]
-        },
-        {
-          "count": 1,
-          "source_files": [
-            "POLYPHIA.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "InputGain",
-            "GateThresh",
-            "GateRelease",
-            "FilterThreshold"
-          ],
-          "child_keys": [
-            "FilterThreshold",
-            "GateRelease",
-            "GateThresh",
-            "InputGain",
-            "PresetName"
-          ]
-        }
-      ]
-    },
     "Multi Chorus": {
-      "observed_in": 3,
+      "observed_in": 2,
       "variant_count": 1,
       "canonical_source_file": "017 PURPLE BIKE.rig",
       "canonical_childorder": [
@@ -2224,11 +2017,10 @@
       ],
       "variants": [
         {
-          "count": 3,
+          "count": 2,
           "source_files": [
             "017 PURPLE BIKE.rig",
-            "023 SWELLA.rig",
-            "POLYPHIA.rig"
+            "023 SWELLA.rig"
           ],
           "childorder": [
             "PresetName",
@@ -2261,265 +2053,57 @@
         }
       ]
     },
-    "Output": {
-      "observed_in": 20,
-      "variant_count": 2,
-      "canonical_source_file": "017 PURPLE BIKE.rig",
-      "canonical_childorder": [
-        "PresetName",
-        "RigVolume",
-        "RigWidth",
-        "ToAmpGain"
-      ],
-      "canonical_child_keys": [
-        "PresetName",
-        "RigVolume",
-        "RigWidth",
-        "ToAmpGain"
-      ],
-      "variants": [
-        {
-          "count": 16,
-          "source_files": [
-            "017 PURPLE BIKE.rig",
-            "084 JUMP SWING.rig",
-            "107 DJENT DJENT.rig",
-            "023 SWELLA.rig",
-            "259 FUNKY BASS.rig",
-            "252 METAL 1.rig",
-            "001 HOW DOES IT FEEL.rig",
-            "127 SUMMER SOLO.rig",
-            "safe_test_generated.rig",
-            "243 BLUE.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "RigVolume",
-            "RigWidth",
-            "ToAmpGain"
-          ],
-          "child_keys": [
-            "PresetName",
-            "RigVolume",
-            "RigWidth",
-            "ToAmpGain"
-          ]
-        },
-        {
-          "count": 4,
-          "source_files": [
-            "POLYPHIA.rig",
-            "GOAT.rig",
-            "GOAT2.rig",
-            "POLYPHIA2.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "RigVolume",
-            "RigWidth"
-          ],
-          "child_keys": [
-            "PresetName",
-            "RigVolume",
-            "RigWidth"
-          ]
-        }
-      ]
-    },
-    "Rig": {
-      "observed_in": 20,
-      "variant_count": 3,
-      "canonical_source_file": "017 PURPLE BIKE.rig",
-      "canonical_childorder": [
-        "PresetName",
-        "Tempo",
-        "TempoFromMaster"
-      ],
-      "canonical_child_keys": [
-        "PresetName",
-        "Tempo",
-        "TempoFromMaster"
-      ],
-      "variants": [
-        {
-          "count": 16,
-          "source_files": [
-            "017 PURPLE BIKE.rig",
-            "084 JUMP SWING.rig",
-            "107 DJENT DJENT.rig",
-            "023 SWELLA.rig",
-            "259 FUNKY BASS.rig",
-            "252 METAL 1.rig",
-            "001 HOW DOES IT FEEL.rig",
-            "127 SUMMER SOLO.rig",
-            "safe_test_generated.rig",
-            "243 BLUE.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "Tempo",
-            "TempoFromMaster"
-          ],
-          "child_keys": [
-            "PresetName",
-            "Tempo",
-            "TempoFromMaster"
-          ]
-        },
-        {
-          "count": 2,
-          "source_files": [
-            "POLYPHIA.rig",
-            "POLYPHIA2.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "Tempo",
-            "TempoFromMaster",
-            "ExtAmp",
-            "RigCurPedalAB"
-          ],
-          "child_keys": [
-            "ExtAmp",
-            "PresetName",
-            "RigCurPedalAB",
-            "Tempo",
-            "TempoFromMaster"
-          ]
-        },
-        {
-          "count": 2,
-          "source_files": [
-            "GOAT.rig",
-            "GOAT2.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "Tempo",
-            "TempoFromMaster",
-            "RigCurPedalAB"
-          ],
-          "child_keys": [
-            "PresetName",
-            "RigCurPedalAB",
-            "Tempo",
-            "TempoFromMaster"
-          ]
-        }
-      ]
-    },
-    "Volume": {
-      "observed_in": 11,
+    "Harm": {
+      "observed_in": 1,
       "variant_count": 1,
-      "canonical_source_file": "017 PURPLE BIKE.rig",
+      "canonical_source_file": "023 SWELLA.rig",
       "canonical_childorder": [
         "PresetName",
-        "On",
-        "Colour",
-        "Volume",
-        "MinVolume",
-        "Linear"
-      ],
-      "canonical_child_keys": [
-        "Colour",
-        "Linear",
-        "MinVolume",
-        "On",
-        "PresetName",
-        "Volume"
-      ],
-      "variants": [
-        {
-          "count": 11,
-          "source_files": [
-            "017 PURPLE BIKE.rig",
-            "107 DJENT DJENT.rig",
-            "023 SWELLA.rig",
-            "259 FUNKY BASS.rig",
-            "252 METAL 1.rig",
-            "001 HOW DOES IT FEEL.rig",
-            "127 SUMMER SOLO.rig",
-            "255 PUNK.rig",
-            "268 +WDW-ROTARY.rig",
-            "251 SOLD OUT.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "On",
-            "Colour",
-            "Volume",
-            "MinVolume",
-            "Linear"
-          ],
-          "child_keys": [
-            "Colour",
-            "Linear",
-            "MinVolume",
-            "On",
-            "PresetName",
-            "Volume"
-          ]
-        }
-      ]
-    },
-    "White Boost": {
-      "observed_in": 8,
-      "variant_count": 1,
-      "canonical_source_file": "017 PURPLE BIKE.rig",
-      "canonical_childorder": [
-        "PresetName",
-        "Gain",
-        "Treble",
-        "Bass",
-        "Volume",
+        "Mode",
+        "Pitch",
+        "Mix",
+        "Offset",
         "On",
         "Colour"
       ],
       "canonical_child_keys": [
-        "Bass",
         "Colour",
-        "Gain",
+        "Mix",
+        "Mode",
+        "Offset",
         "On",
-        "PresetName",
-        "Treble",
-        "Volume"
+        "Pitch",
+        "PresetName"
       ],
       "variants": [
         {
-          "count": 8,
+          "count": 1,
           "source_files": [
-            "017 PURPLE BIKE.rig",
-            "023 SWELLA.rig",
-            "POLYPHIA.rig",
-            "001 HOW DOES IT FEEL.rig",
-            "243 BLUE.rig",
-            "GOAT2.rig",
-            "251 SOLD OUT.rig",
-            "POLYPHIA2.rig"
+            "023 SWELLA.rig"
           ],
           "childorder": [
             "PresetName",
-            "Gain",
-            "Treble",
-            "Bass",
-            "Volume",
+            "Mode",
+            "Pitch",
+            "Mix",
+            "Offset",
             "On",
             "Colour"
           ],
           "child_keys": [
-            "Bass",
             "Colour",
-            "Gain",
+            "Mix",
+            "Mode",
+            "Offset",
             "On",
-            "PresetName",
-            "Treble",
-            "Volume"
+            "Pitch",
+            "PresetName"
           ]
         }
       ]
     },
     "AIR Reverb": {
-      "observed_in": 6,
+      "observed_in": 5,
       "variant_count": 1,
       "canonical_source_file": "084 JUMP SWING.rig",
       "canonical_childorder": [
@@ -2546,14 +2130,13 @@
       ],
       "variants": [
         {
-          "count": 6,
+          "count": 5,
           "source_files": [
             "084 JUMP SWING.rig",
-            "259 FUNKY BASS.rig",
+            "251 SOLD OUT.rig",
             "252 METAL 1.rig",
-            "safe_test_generated.rig",
             "255 PUNK.rig",
-            "251 SOLD OUT.rig"
+            "259 FUNKY BASS.rig"
           ],
           "childorder": [
             "Color",
@@ -2648,8 +2231,8 @@
           "count": 4,
           "source_files": [
             "107 DJENT DJENT.rig",
-            "252 METAL 1.rig",
             "127 SUMMER SOLO.rig",
+            "252 METAL 1.rig",
             "255 PUNK.rig"
           ],
           "childorder": [
@@ -2672,7 +2255,7 @@
       ]
     },
     "Para EQ": {
-      "observed_in": 7,
+      "observed_in": 5,
       "variant_count": 1,
       "canonical_source_file": "107 DJENT DJENT.rig",
       "canonical_childorder": [
@@ -2715,15 +2298,13 @@
       ],
       "variants": [
         {
-          "count": 7,
+          "count": 5,
           "source_files": [
             "107 DJENT DJENT.rig",
             "252 METAL 1.rig",
             "255 PUNK.rig",
-            "GOAT.rig",
-            "268 +WDW-ROTARY.rig",
             "257 HOME-AGE.rig",
-            "POLYPHIA2.rig"
+            "268 +WDW-ROTARY.rig"
           ],
           "childorder": [
             "PresetName",
@@ -2766,548 +2347,8 @@
         }
       ]
     },
-    "DynIII Comp": {
-      "observed_in": 12,
-      "variant_count": 1,
-      "canonical_source_file": "023 SWELLA.rig",
-      "canonical_childorder": [
-        "PresetName",
-        "On",
-        "Colour",
-        "Threshold",
-        "Attack",
-        "Release",
-        "Ratio",
-        "Knee",
-        "Gain"
-      ],
-      "canonical_child_keys": [
-        "Attack",
-        "Colour",
-        "Gain",
-        "Knee",
-        "On",
-        "PresetName",
-        "Ratio",
-        "Release",
-        "Threshold"
-      ],
-      "variants": [
-        {
-          "count": 12,
-          "source_files": [
-            "023 SWELLA.rig",
-            "259 FUNKY BASS.rig",
-            "POLYPHIA.rig",
-            "001 HOW DOES IT FEEL.rig",
-            "127 SUMMER SOLO.rig",
-            "255 PUNK.rig",
-            "GOAT.rig",
-            "GOAT2.rig",
-            "226 FUNK IT.rig",
-            "268 +WDW-ROTARY.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "On",
-            "Colour",
-            "Threshold",
-            "Attack",
-            "Release",
-            "Ratio",
-            "Knee",
-            "Gain"
-          ],
-          "child_keys": [
-            "Attack",
-            "Colour",
-            "Gain",
-            "Knee",
-            "On",
-            "PresetName",
-            "Ratio",
-            "Release",
-            "Threshold"
-          ]
-        }
-      ]
-    },
-    "Harm": {
-      "observed_in": 1,
-      "variant_count": 1,
-      "canonical_source_file": "023 SWELLA.rig",
-      "canonical_childorder": [
-        "PresetName",
-        "Mode",
-        "Pitch",
-        "Mix",
-        "Offset",
-        "On",
-        "Colour"
-      ],
-      "canonical_child_keys": [
-        "Colour",
-        "Mix",
-        "Mode",
-        "Offset",
-        "On",
-        "Pitch",
-        "PresetName"
-      ],
-      "variants": [
-        {
-          "count": 1,
-          "source_files": [
-            "023 SWELLA.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "Mode",
-            "Pitch",
-            "Mix",
-            "Offset",
-            "On",
-            "Colour"
-          ],
-          "child_keys": [
-            "Colour",
-            "Mix",
-            "Mode",
-            "Offset",
-            "On",
-            "Pitch",
-            "PresetName"
-          ]
-        }
-      ]
-    },
-    "Stereo Doubler": {
-      "observed_in": 4,
-      "variant_count": 1,
-      "canonical_source_file": "252 METAL 1.rig",
-      "canonical_childorder": [
-        "PresetName",
-        "Intensity",
-        "Separation",
-        "Width",
-        "On",
-        "Colour"
-      ],
-      "canonical_child_keys": [
-        "Colour",
-        "Intensity",
-        "On",
-        "PresetName",
-        "Separation",
-        "Width"
-      ],
-      "variants": [
-        {
-          "count": 4,
-          "source_files": [
-            "252 METAL 1.rig",
-            "251 SOLD OUT.rig",
-            "209 YOUR PET FUZZ.rig",
-            "257 HOME-AGE.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "Intensity",
-            "Separation",
-            "Width",
-            "On",
-            "Colour"
-          ],
-          "child_keys": [
-            "Colour",
-            "Intensity",
-            "On",
-            "PresetName",
-            "Separation",
-            "Width"
-          ]
-        }
-      ]
-    },
-    "AIR Delay": {
-      "observed_in": 2,
-      "variant_count": 1,
-      "canonical_source_file": "POLYPHIA.rig",
-      "canonical_childorder": [
-        "PresetName",
-        "Sync",
-        "On",
-        "Colour",
-        "Delay",
-        "Feedback",
-        "Ratio",
-        "Width",
-        "FdbkHighCut",
-        "FdbkResoFreq",
-        "FdbkReso",
-        "LoCut",
-        "Mix",
-        "Tails"
-      ],
-      "canonical_child_keys": [
-        "Colour",
-        "Delay",
-        "FdbkHighCut",
-        "FdbkReso",
-        "FdbkResoFreq",
-        "Feedback",
-        "LoCut",
-        "Mix",
-        "On",
-        "PresetName",
-        "Ratio",
-        "Sync",
-        "Tails",
-        "Width"
-      ],
-      "variants": [
-        {
-          "count": 2,
-          "source_files": [
-            "POLYPHIA.rig",
-            "POLYPHIA2.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "Sync",
-            "On",
-            "Colour",
-            "Delay",
-            "Feedback",
-            "Ratio",
-            "Width",
-            "FdbkHighCut",
-            "FdbkResoFreq",
-            "FdbkReso",
-            "LoCut",
-            "Mix",
-            "Tails"
-          ],
-          "child_keys": [
-            "Colour",
-            "Delay",
-            "FdbkHighCut",
-            "FdbkReso",
-            "FdbkResoFreq",
-            "Feedback",
-            "LoCut",
-            "Mix",
-            "On",
-            "PresetName",
-            "Ratio",
-            "Sync",
-            "Tails",
-            "Width"
-          ]
-        }
-      ]
-    },
-    "Graphic EQ 2": {
-      "observed_in": 1,
-      "variant_count": 1,
-      "canonical_source_file": "POLYPHIA.rig",
-      "canonical_childorder": [
-        "PresetName",
-        "On",
-        "Colour",
-        "LoGain",
-        "LoMidGain",
-        "MidGain",
-        "HiMidGain",
-        "HiGain",
-        "Gain"
-      ],
-      "canonical_child_keys": [
-        "Colour",
-        "Gain",
-        "HiGain",
-        "HiMidGain",
-        "LoGain",
-        "LoMidGain",
-        "MidGain",
-        "On",
-        "PresetName"
-      ],
-      "variants": [
-        {
-          "count": 1,
-          "source_files": [
-            "POLYPHIA.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "On",
-            "Colour",
-            "LoGain",
-            "LoMidGain",
-            "MidGain",
-            "HiMidGain",
-            "HiGain",
-            "Gain"
-          ],
-          "child_keys": [
-            "Colour",
-            "Gain",
-            "HiGain",
-            "HiMidGain",
-            "LoGain",
-            "LoMidGain",
-            "MidGain",
-            "On",
-            "PresetName"
-          ]
-        }
-      ]
-    },
-    "IR": {
-      "observed_in": 2,
-      "variant_count": 1,
-      "canonical_source_file": "POLYPHIA.rig",
-      "canonical_childorder": [
-        "PresetName",
-        "PresetName2",
-        "Doubling",
-        "DoubleStates",
-        "IR",
-        "Gain",
-        "HiCut",
-        "LoCut",
-        "Mix",
-        "IR2",
-        "Gain2",
-        "HiCut2",
-        "LoCut2",
-        "Mix2",
-        "On",
-        "Colour"
-      ],
-      "canonical_child_keys": [
-        "Colour",
-        "DoubleStates",
-        "Doubling",
-        "Gain",
-        "Gain2",
-        "HiCut",
-        "HiCut2",
-        "IR",
-        "IR2",
-        "LoCut",
-        "LoCut2",
-        "Mix",
-        "Mix2",
-        "On",
-        "PresetName",
-        "PresetName2"
-      ],
-      "variants": [
-        {
-          "count": 2,
-          "source_files": [
-            "POLYPHIA.rig",
-            "POLYPHIA2.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "PresetName2",
-            "Doubling",
-            "DoubleStates",
-            "IR",
-            "Gain",
-            "HiCut",
-            "LoCut",
-            "Mix",
-            "IR2",
-            "Gain2",
-            "HiCut2",
-            "LoCut2",
-            "Mix2",
-            "On",
-            "Colour"
-          ],
-          "child_keys": [
-            "Colour",
-            "DoubleStates",
-            "Doubling",
-            "Gain",
-            "Gain2",
-            "HiCut",
-            "HiCut2",
-            "IR",
-            "IR2",
-            "LoCut",
-            "LoCut2",
-            "Mix",
-            "Mix2",
-            "On",
-            "PresetName",
-            "PresetName2"
-          ]
-        }
-      ]
-    },
-    "Mix": {
-      "observed_in": 4,
-      "variant_count": 1,
-      "canonical_source_file": "POLYPHIA.rig",
-      "canonical_childorder": [
-        "Para1Level",
-        "Para2Level",
-        "Para1Pan",
-        "Para2Pan",
-        "ParaDelay",
-        "PresetName"
-      ],
-      "canonical_child_keys": [
-        "Para1Level",
-        "Para1Pan",
-        "Para2Level",
-        "Para2Pan",
-        "ParaDelay",
-        "PresetName"
-      ],
-      "variants": [
-        {
-          "count": 4,
-          "source_files": [
-            "POLYPHIA.rig",
-            "GOAT.rig",
-            "GOAT2.rig",
-            "POLYPHIA2.rig"
-          ],
-          "childorder": [
-            "Para1Level",
-            "Para2Level",
-            "Para1Pan",
-            "Para2Pan",
-            "ParaDelay",
-            "PresetName"
-          ],
-          "child_keys": [
-            "Para1Level",
-            "Para1Pan",
-            "Para2Level",
-            "Para2Pan",
-            "ParaDelay",
-            "PresetName"
-          ]
-        }
-      ]
-    },
-    "White Boost 2": {
-      "observed_in": 1,
-      "variant_count": 1,
-      "canonical_source_file": "POLYPHIA.rig",
-      "canonical_childorder": [
-        "PresetName",
-        "Gain",
-        "Treble",
-        "Bass",
-        "Volume",
-        "On",
-        "Colour"
-      ],
-      "canonical_child_keys": [
-        "Bass",
-        "Colour",
-        "Gain",
-        "On",
-        "PresetName",
-        "Treble",
-        "Volume"
-      ],
-      "variants": [
-        {
-          "count": 1,
-          "source_files": [
-            "POLYPHIA.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "Gain",
-            "Treble",
-            "Bass",
-            "Volume",
-            "On",
-            "Colour"
-          ],
-          "child_keys": [
-            "Bass",
-            "Colour",
-            "Gain",
-            "On",
-            "PresetName",
-            "Treble",
-            "Volume"
-          ]
-        }
-      ]
-    },
-    "Spring Reverb": {
-      "observed_in": 3,
-      "variant_count": 1,
-      "canonical_source_file": "001 HOW DOES IT FEEL.rig",
-      "canonical_childorder": [
-        "Colour",
-        "Decay",
-        "DiffusionOn",
-        "Mix",
-        "On",
-        "PresetName",
-        "Tails",
-        "Tone",
-        "Width"
-      ],
-      "canonical_child_keys": [
-        "Colour",
-        "Decay",
-        "DiffusionOn",
-        "Mix",
-        "On",
-        "PresetName",
-        "Tails",
-        "Tone",
-        "Width"
-      ],
-      "variants": [
-        {
-          "count": 3,
-          "source_files": [
-            "001 HOW DOES IT FEEL.rig",
-            "243 BLUE.rig",
-            "209 YOUR PET FUZZ.rig"
-          ],
-          "childorder": [
-            "Colour",
-            "Decay",
-            "DiffusionOn",
-            "Mix",
-            "On",
-            "PresetName",
-            "Tails",
-            "Tone",
-            "Width"
-          ],
-          "child_keys": [
-            "Colour",
-            "Decay",
-            "DiffusionOn",
-            "Mix",
-            "On",
-            "PresetName",
-            "Tails",
-            "Tone",
-            "Width"
-          ]
-        }
-      ]
-    },
     "Chorus": {
-      "observed_in": 2,
+      "observed_in": 1,
       "variant_count": 1,
       "canonical_source_file": "127 SUMMER SOLO.rig",
       "canonical_childorder": [
@@ -3332,10 +2373,9 @@
       ],
       "variants": [
         {
-          "count": 2,
+          "count": 1,
           "source_files": [
-            "127 SUMMER SOLO.rig",
-            "GOAT.rig"
+            "127 SUMMER SOLO.rig"
           ],
           "childorder": [
             "PresetName",
@@ -3356,6 +2396,257 @@
             "PresetName",
             "Rate",
             "Sync"
+          ]
+        }
+      ]
+    },
+    "Stereo Doubler": {
+      "observed_in": 4,
+      "variant_count": 1,
+      "canonical_source_file": "209 YOUR PET FUZZ.rig",
+      "canonical_childorder": [
+        "PresetName",
+        "Intensity",
+        "Separation",
+        "Width",
+        "On",
+        "Colour"
+      ],
+      "canonical_child_keys": [
+        "Colour",
+        "Intensity",
+        "On",
+        "PresetName",
+        "Separation",
+        "Width"
+      ],
+      "variants": [
+        {
+          "count": 4,
+          "source_files": [
+            "209 YOUR PET FUZZ.rig",
+            "251 SOLD OUT.rig",
+            "252 METAL 1.rig",
+            "257 HOME-AGE.rig"
+          ],
+          "childorder": [
+            "PresetName",
+            "Intensity",
+            "Separation",
+            "Width",
+            "On",
+            "Colour"
+          ],
+          "child_keys": [
+            "Colour",
+            "Intensity",
+            "On",
+            "PresetName",
+            "Separation",
+            "Width"
+          ]
+        }
+      ]
+    },
+    "Tri Fuzz": {
+      "observed_in": 2,
+      "variant_count": 1,
+      "canonical_source_file": "209 YOUR PET FUZZ.rig",
+      "canonical_childorder": [
+        "PresetName",
+        "Volume",
+        "Sustain",
+        "Tone",
+        "On",
+        "Colour"
+      ],
+      "canonical_child_keys": [
+        "Colour",
+        "On",
+        "PresetName",
+        "Sustain",
+        "Tone",
+        "Volume"
+      ],
+      "variants": [
+        {
+          "count": 2,
+          "source_files": [
+            "209 YOUR PET FUZZ.rig",
+            "257 HOME-AGE.rig"
+          ],
+          "childorder": [
+            "PresetName",
+            "Volume",
+            "Sustain",
+            "Tone",
+            "On",
+            "Colour"
+          ],
+          "child_keys": [
+            "Colour",
+            "On",
+            "PresetName",
+            "Sustain",
+            "Tone",
+            "Volume"
+          ]
+        }
+      ]
+    },
+    "BBD Delay": {
+      "observed_in": 2,
+      "variant_count": 1,
+      "canonical_source_file": "226 FUNK IT.rig",
+      "canonical_childorder": [
+        "Colour",
+        "Delay",
+        "Feedback",
+        "Hiss",
+        "InputGain",
+        "LFODepth",
+        "LFOSpeed",
+        "Mix",
+        "On",
+        "PresetName",
+        "Sync",
+        "Tails"
+      ],
+      "canonical_child_keys": [
+        "Colour",
+        "Delay",
+        "Feedback",
+        "Hiss",
+        "InputGain",
+        "LFODepth",
+        "LFOSpeed",
+        "Mix",
+        "On",
+        "PresetName",
+        "Sync",
+        "Tails"
+      ],
+      "variants": [
+        {
+          "count": 2,
+          "source_files": [
+            "226 FUNK IT.rig",
+            "257 HOME-AGE.rig"
+          ],
+          "childorder": [
+            "Colour",
+            "Delay",
+            "Feedback",
+            "Hiss",
+            "InputGain",
+            "LFODepth",
+            "LFOSpeed",
+            "Mix",
+            "On",
+            "PresetName",
+            "Sync",
+            "Tails"
+          ],
+          "child_keys": [
+            "Colour",
+            "Delay",
+            "Feedback",
+            "Hiss",
+            "InputGain",
+            "LFODepth",
+            "LFOSpeed",
+            "Mix",
+            "On",
+            "PresetName",
+            "Sync",
+            "Tails"
+          ]
+        }
+      ]
+    },
+    "Orange Phaser": {
+      "observed_in": 2,
+      "variant_count": 1,
+      "canonical_source_file": "226 FUNK IT.rig",
+      "canonical_childorder": [
+        "PresetName",
+        "Sync",
+        "On",
+        "Colour",
+        "Rate",
+        "Stereo"
+      ],
+      "canonical_child_keys": [
+        "Colour",
+        "On",
+        "PresetName",
+        "Rate",
+        "Stereo",
+        "Sync"
+      ],
+      "variants": [
+        {
+          "count": 2,
+          "source_files": [
+            "226 FUNK IT.rig",
+            "243 BLUE.rig"
+          ],
+          "childorder": [
+            "PresetName",
+            "Sync",
+            "On",
+            "Colour",
+            "Rate",
+            "Stereo"
+          ],
+          "child_keys": [
+            "Colour",
+            "On",
+            "PresetName",
+            "Rate",
+            "Stereo",
+            "Sync"
+          ]
+        }
+      ]
+    },
+    "Shine Wah": {
+      "observed_in": 1,
+      "variant_count": 1,
+      "canonical_source_file": "226 FUNK IT.rig",
+      "canonical_childorder": [
+        "PresetName",
+        "Level",
+        "MakeUp",
+        "On",
+        "Colour"
+      ],
+      "canonical_child_keys": [
+        "Colour",
+        "Level",
+        "MakeUp",
+        "On",
+        "PresetName"
+      ],
+      "variants": [
+        {
+          "count": 1,
+          "source_files": [
+            "226 FUNK IT.rig"
+          ],
+          "childorder": [
+            "PresetName",
+            "Level",
+            "MakeUp",
+            "On",
+            "Colour"
+          ],
+          "child_keys": [
+            "Colour",
+            "Level",
+            "MakeUp",
+            "On",
+            "PresetName"
           ]
         }
       ]
@@ -3397,52 +2688,6 @@
             "MakeUp",
             "On",
             "PresetName"
-          ]
-        }
-      ]
-    },
-    "Orange Phaser": {
-      "observed_in": 2,
-      "variant_count": 1,
-      "canonical_source_file": "243 BLUE.rig",
-      "canonical_childorder": [
-        "PresetName",
-        "Sync",
-        "On",
-        "Colour",
-        "Rate",
-        "Stereo"
-      ],
-      "canonical_child_keys": [
-        "Colour",
-        "On",
-        "PresetName",
-        "Rate",
-        "Stereo",
-        "Sync"
-      ],
-      "variants": [
-        {
-          "count": 2,
-          "source_files": [
-            "243 BLUE.rig",
-            "226 FUNK IT.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "Sync",
-            "On",
-            "Colour",
-            "Rate",
-            "Stereo"
-          ],
-          "child_keys": [
-            "Colour",
-            "On",
-            "PresetName",
-            "Rate",
-            "Stereo",
-            "Sync"
           ]
         }
       ]
@@ -3639,252 +2884,6 @@
         }
       ]
     },
-    "Gate": {
-      "observed_in": 1,
-      "variant_count": 1,
-      "canonical_source_file": "GOAT2.rig",
-      "canonical_childorder": [
-        "PresetName",
-        "Threshold",
-        "Release",
-        "FilterThreshhold",
-        "On",
-        "Colour"
-      ],
-      "canonical_child_keys": [
-        "Colour",
-        "FilterThreshhold",
-        "On",
-        "PresetName",
-        "Release",
-        "Threshold"
-      ],
-      "variants": [
-        {
-          "count": 1,
-          "source_files": [
-            "GOAT2.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "Threshold",
-            "Release",
-            "FilterThreshhold",
-            "On",
-            "Colour"
-          ],
-          "child_keys": [
-            "Colour",
-            "FilterThreshhold",
-            "On",
-            "PresetName",
-            "Release",
-            "Threshold"
-          ]
-        }
-      ]
-    },
-    "BBD Delay": {
-      "observed_in": 2,
-      "variant_count": 1,
-      "canonical_source_file": "226 FUNK IT.rig",
-      "canonical_childorder": [
-        "Colour",
-        "Delay",
-        "Feedback",
-        "Hiss",
-        "InputGain",
-        "LFODepth",
-        "LFOSpeed",
-        "Mix",
-        "On",
-        "PresetName",
-        "Sync",
-        "Tails"
-      ],
-      "canonical_child_keys": [
-        "Colour",
-        "Delay",
-        "Feedback",
-        "Hiss",
-        "InputGain",
-        "LFODepth",
-        "LFOSpeed",
-        "Mix",
-        "On",
-        "PresetName",
-        "Sync",
-        "Tails"
-      ],
-      "variants": [
-        {
-          "count": 2,
-          "source_files": [
-            "226 FUNK IT.rig",
-            "257 HOME-AGE.rig"
-          ],
-          "childorder": [
-            "Colour",
-            "Delay",
-            "Feedback",
-            "Hiss",
-            "InputGain",
-            "LFODepth",
-            "LFOSpeed",
-            "Mix",
-            "On",
-            "PresetName",
-            "Sync",
-            "Tails"
-          ],
-          "child_keys": [
-            "Colour",
-            "Delay",
-            "Feedback",
-            "Hiss",
-            "InputGain",
-            "LFODepth",
-            "LFOSpeed",
-            "Mix",
-            "On",
-            "PresetName",
-            "Sync",
-            "Tails"
-          ]
-        }
-      ]
-    },
-    "Shine Wah": {
-      "observed_in": 1,
-      "variant_count": 1,
-      "canonical_source_file": "226 FUNK IT.rig",
-      "canonical_childorder": [
-        "PresetName",
-        "Level",
-        "MakeUp",
-        "On",
-        "Colour"
-      ],
-      "canonical_child_keys": [
-        "Colour",
-        "Level",
-        "MakeUp",
-        "On",
-        "PresetName"
-      ],
-      "variants": [
-        {
-          "count": 1,
-          "source_files": [
-            "226 FUNK IT.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "Level",
-            "MakeUp",
-            "On",
-            "Colour"
-          ],
-          "child_keys": [
-            "Colour",
-            "Level",
-            "MakeUp",
-            "On",
-            "PresetName"
-          ]
-        }
-      ]
-    },
-    "Cab 2": {
-      "observed_in": 2,
-      "variant_count": 1,
-      "canonical_source_file": "268 +WDW-ROTARY.rig",
-      "canonical_childorder": [
-        "PresetName",
-        "PresetName2",
-        "CabType",
-        "CabType2",
-        "Doubling",
-        "DoubleStates",
-        "On",
-        "Colour",
-        "MicType",
-        "MicType2",
-        "OnAxis",
-        "OnAxis2",
-        "Breakup",
-        "Breakup2",
-        "OutGain",
-        "OutGain2",
-        "AmpCompGain"
-      ],
-      "canonical_child_keys": [
-        "AmpCompGain",
-        "Breakup",
-        "Breakup2",
-        "CabType",
-        "CabType2",
-        "Colour",
-        "DoubleStates",
-        "Doubling",
-        "MicType",
-        "MicType2",
-        "On",
-        "OnAxis",
-        "OnAxis2",
-        "OutGain",
-        "OutGain2",
-        "PresetName",
-        "PresetName2"
-      ],
-      "variants": [
-        {
-          "count": 2,
-          "source_files": [
-            "268 +WDW-ROTARY.rig",
-            "257 HOME-AGE.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "PresetName2",
-            "CabType",
-            "CabType2",
-            "Doubling",
-            "DoubleStates",
-            "On",
-            "Colour",
-            "MicType",
-            "MicType2",
-            "OnAxis",
-            "OnAxis2",
-            "Breakup",
-            "Breakup2",
-            "OutGain",
-            "OutGain2",
-            "AmpCompGain"
-          ],
-          "child_keys": [
-            "AmpCompGain",
-            "Breakup",
-            "Breakup2",
-            "CabType",
-            "CabType2",
-            "Colour",
-            "DoubleStates",
-            "Doubling",
-            "MicType",
-            "MicType2",
-            "On",
-            "OnAxis",
-            "OnAxis2",
-            "OutGain",
-            "OutGain2",
-            "PresetName",
-            "PresetName2"
-          ]
-        }
-      ]
-    },
     "AIR Filter": {
       "observed_in": 1,
       "variant_count": 1,
@@ -4003,52 +3002,6 @@
             "Rate",
             "Shape",
             "Sync"
-          ]
-        }
-      ]
-    },
-    "Tri Fuzz": {
-      "observed_in": 2,
-      "variant_count": 1,
-      "canonical_source_file": "209 YOUR PET FUZZ.rig",
-      "canonical_childorder": [
-        "PresetName",
-        "Volume",
-        "Sustain",
-        "Tone",
-        "On",
-        "Colour"
-      ],
-      "canonical_child_keys": [
-        "Colour",
-        "On",
-        "PresetName",
-        "Sustain",
-        "Tone",
-        "Volume"
-      ],
-      "variants": [
-        {
-          "count": 2,
-          "source_files": [
-            "209 YOUR PET FUZZ.rig",
-            "257 HOME-AGE.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "Volume",
-            "Sustain",
-            "Tone",
-            "On",
-            "Colour"
-          ],
-          "child_keys": [
-            "Colour",
-            "On",
-            "PresetName",
-            "Sustain",
-            "Tone",
-            "Volume"
           ]
         }
       ]
@@ -4202,6 +3155,96 @@
         }
       ]
     },
+    "Cab 2": {
+      "observed_in": 2,
+      "variant_count": 1,
+      "canonical_source_file": "257 HOME-AGE.rig",
+      "canonical_childorder": [
+        "PresetName",
+        "PresetName2",
+        "CabType",
+        "CabType2",
+        "Doubling",
+        "DoubleStates",
+        "On",
+        "Colour",
+        "MicType",
+        "MicType2",
+        "OnAxis",
+        "OnAxis2",
+        "Breakup",
+        "Breakup2",
+        "OutGain",
+        "OutGain2",
+        "AmpCompGain"
+      ],
+      "canonical_child_keys": [
+        "AmpCompGain",
+        "Breakup",
+        "Breakup2",
+        "CabType",
+        "CabType2",
+        "Colour",
+        "DoubleStates",
+        "Doubling",
+        "MicType",
+        "MicType2",
+        "On",
+        "OnAxis",
+        "OnAxis2",
+        "OutGain",
+        "OutGain2",
+        "PresetName",
+        "PresetName2"
+      ],
+      "variants": [
+        {
+          "count": 2,
+          "source_files": [
+            "257 HOME-AGE.rig",
+            "268 +WDW-ROTARY.rig"
+          ],
+          "childorder": [
+            "PresetName",
+            "PresetName2",
+            "CabType",
+            "CabType2",
+            "Doubling",
+            "DoubleStates",
+            "On",
+            "Colour",
+            "MicType",
+            "MicType2",
+            "OnAxis",
+            "OnAxis2",
+            "Breakup",
+            "Breakup2",
+            "OutGain",
+            "OutGain2",
+            "AmpCompGain"
+          ],
+          "child_keys": [
+            "AmpCompGain",
+            "Breakup",
+            "Breakup2",
+            "CabType",
+            "CabType2",
+            "Colour",
+            "DoubleStates",
+            "Doubling",
+            "MicType",
+            "MicType2",
+            "On",
+            "OnAxis",
+            "OnAxis2",
+            "OutGain",
+            "OutGain2",
+            "PresetName",
+            "PresetName2"
+          ]
+        }
+      ]
+    },
     "Para EQ 2": {
       "observed_in": 1,
       "variant_count": 1,
@@ -4287,55 +3330,6 @@
             "Q4",
             "Type1",
             "Type4"
-          ]
-        }
-      ]
-    },
-    "Noise Filter": {
-      "observed_in": 1,
-      "variant_count": 1,
-      "canonical_source_file": "POLYPHIA2.rig",
-      "canonical_childorder": [
-        "PresetName",
-        "On",
-        "Colour",
-        "Hi_Thresh",
-        "Lo_Thresh",
-        "Attack",
-        "Release"
-      ],
-      "canonical_child_keys": [
-        "Attack",
-        "Colour",
-        "Hi_Thresh",
-        "Lo_Thresh",
-        "On",
-        "PresetName",
-        "Release"
-      ],
-      "variants": [
-        {
-          "count": 1,
-          "source_files": [
-            "POLYPHIA2.rig"
-          ],
-          "childorder": [
-            "PresetName",
-            "On",
-            "Colour",
-            "Hi_Thresh",
-            "Lo_Thresh",
-            "Attack",
-            "Release"
-          ],
-          "child_keys": [
-            "Attack",
-            "Colour",
-            "Hi_Thresh",
-            "Lo_Thresh",
-            "On",
-            "PresetName",
-            "Release"
           ]
         }
       ]

@@ -37,18 +37,18 @@
     "children": {
       "Bass": {
         "type": 0,
-        "value": 64
+        "value": 33
       },
       "Bass2": {
         "type": 0,
         "value": 50
       },
       "Bright": {
-        "state": false,
+        "state": true,
         "type": 1
       },
       "Bright2": {
-        "state": true,
+        "state": false,
         "type": 1
       },
       "Colour": {
@@ -65,7 +65,7 @@
       },
       "GainA": {
         "type": 0,
-        "value": 23
+        "value": 54
       },
       "GainA2": {
         "type": 0,
@@ -81,7 +81,7 @@
       },
       "Master": {
         "type": 0,
-        "value": 100
+        "value": 50
       },
       "Master2": {
         "type": 0,
@@ -89,7 +89,7 @@
       },
       "Mid": {
         "type": 0,
-        "value": 79
+        "value": 64
       },
       "Mid2": {
         "type": 0,
@@ -109,14 +109,14 @@
       },
       "Presence": {
         "type": 0,
-        "value": 0
+        "value": 50
       },
       "Presence2": {
         "type": 0,
         "value": 50
       },
       "PresetName": {
-        "string": "",
+        "string": "+ 67 BLACK DUO",
         "type": 8
       },
       "PresetName2": {
@@ -125,7 +125,7 @@
       },
       "Treble": {
         "type": 0,
-        "value": 0
+        "value": 60
       },
       "Treble2": {
         "type": 0,
@@ -133,14 +133,14 @@
       },
       "TremDepth": {
         "type": 0,
-        "value": 25
+        "value": 80
       },
       "TremDepth2": {
         "type": 0,
         "value": 0
       },
       "TremSpeed": {
-        "string": "3/16",
+        "string": "1/8",
         "type": 4
       },
       "TremSpeed2": {
@@ -152,11 +152,11 @@
         "type": 1
       },
       "Tremolo": {
-        "state": true,
+        "state": false,
         "type": 1
       },
       "Type": {
-        "string": "89 SL-100 Crunch",
+        "string": "67 Black Duo",
         "type": 4
       },
       "Type2": {
@@ -200,11 +200,11 @@
         "value": 0
       },
       "CabType": {
-        "string": "4x10 Tweed Bass",
+        "string": "2x12 Silver Cone",
         "type": 4
       },
       "CabType2": {
-        "string": "4x12 Classic 30W",
+        "string": "2x12 Silver Cone",
         "type": 4
       },
       "Colour": {
@@ -224,7 +224,7 @@
         "type": 4
       },
       "MicType2": {
-        "string": "Dyn 57",
+        "string": "Dyn 7",
         "type": 4
       },
       "On": {
@@ -281,7 +281,7 @@
     ],
     "children": {
       "ModuleType1": {
-        "string": "Graphic EQ",
+        "string": "Empty Slot",
         "type": 4
       },
       "ModuleType10": {
@@ -289,7 +289,7 @@
         "type": 4
       },
       "ModuleType11": {
-        "string": "Volume",
+        "string": "Empty Slot",
         "type": 4
       },
       "ModuleType2": {
@@ -297,7 +297,7 @@
         "type": 4
       },
       "ModuleType3": {
-        "string": "Empty Slot",
+        "string": "DynIII Comp",
         "type": 4
       },
       "ModuleType4": {
@@ -305,7 +305,7 @@
         "type": 4
       },
       "ModuleType5": {
-        "string": "Multi Chorus",
+        "string": "Empty Slot",
         "type": 4
       },
       "ModuleType6": {
@@ -317,11 +317,11 @@
         "type": 4
       },
       "ModuleType8": {
-        "string": "Dyn Delay",
+        "string": "Volume",
         "type": 4
       },
       "ModuleType9": {
-        "string": "Eleven Reverb",
+        "string": "Spring Reverb",
         "type": 4
       },
       "Para1Level": {
@@ -351,6 +351,270 @@
       "Tails": {
         "state": true,
         "type": 1
+      }
+    },
+    "type": "Node"
+  },
+  "DynIII Comp": {
+    "childorder": [
+      "PresetName",
+      "On",
+      "Colour",
+      "Threshold",
+      "Attack",
+      "Release",
+      "Ratio",
+      "Knee",
+      "Gain"
+    ],
+    "children": {
+      "Attack": {
+        "type": 0,
+        "value": 1.73000001907349
+      },
+      "Colour": {
+        "string": "Red",
+        "type": 4
+      },
+      "Gain": {
+        "type": 0,
+        "value": 3.70000004768372
+      },
+      "Knee": {
+        "type": 0,
+        "value": 15
+      },
+      "On": {
+        "state": true,
+        "type": 1
+      },
+      "PresetName": {
+        "string": "+ DEFAULT",
+        "type": 8
+      },
+      "Ratio": {
+        "type": 0,
+        "value": 3.90000009536743
+      },
+      "Release": {
+        "type": 0,
+        "value": 106
+      },
+      "Threshold": {
+        "type": 0,
+        "value": -26.8000011444092
+      }
+    },
+    "type": "Node"
+  },
+  "Input": {
+    "childorder": [
+      "FilterThreshold",
+      "GateRelease",
+      "GateThresh",
+      "InputGain",
+      "PresetName"
+    ],
+    "children": {
+      "FilterThreshold": {
+        "type": 0,
+        "value": -120.0
+      },
+      "GateRelease": {
+        "type": 0,
+        "value": 11
+      },
+      "GateThresh": {
+        "type": 0,
+        "value": -60
+      },
+      "InputGain": {
+        "type": 0,
+        "value": 0
+      },
+      "PresetName": {
+        "string": "",
+        "type": 8
+      }
+    },
+    "type": "Node"
+  },
+  "Output": {
+    "childorder": [
+      "PresetName",
+      "RigVolume",
+      "RigWidth",
+      "ToAmpGain"
+    ],
+    "children": {
+      "PresetName": {
+        "string": "",
+        "type": 8
+      },
+      "RigVolume": {
+        "type": 0,
+        "value": 7.90000009536743
+      },
+      "RigWidth": {
+        "type": 0,
+        "value": 100
+      },
+      "ToAmpGain": {
+        "type": 0,
+        "value": 0
+      }
+    },
+    "type": "Node"
+  },
+  "Rig": {
+    "childorder": [
+      "PresetName",
+      "Tempo",
+      "TempoFromMaster"
+    ],
+    "children": {
+      "PresetName": {
+        "string": "001 HOW DOES IT FEEL",
+        "type": 8
+      },
+      "Tempo": {
+        "type": 0,
+        "value": 96
+      },
+      "TempoFromMaster": {
+        "state": false,
+        "type": 1
+      }
+    },
+    "type": "Node"
+  },
+  "Spring Reverb": {
+    "childorder": [
+      "Colour",
+      "Decay",
+      "DiffusionOn",
+      "Mix",
+      "On",
+      "PresetName",
+      "Tails",
+      "Tone",
+      "Width"
+    ],
+    "children": {
+      "Colour": {
+        "string": "Blue",
+        "type": 4
+      },
+      "Decay": {
+        "type": 0,
+        "value": 1.89999997615814
+      },
+      "DiffusionOn": {
+        "state": true,
+        "type": 1
+      },
+      "Mix": {
+        "type": 0,
+        "value": 15
+      },
+      "On": {
+        "state": true,
+        "type": 1
+      },
+      "PresetName": {
+        "string": "+ DEFAULT STEREO",
+        "type": 8
+      },
+      "Tails": {
+        "state": false,
+        "type": 1
+      },
+      "Tone": {
+        "type": 0,
+        "value": 8
+      },
+      "Width": {
+        "type": 0,
+        "value": 90
+      }
+    },
+    "type": "Node"
+  },
+  "Volume": {
+    "childorder": [
+      "PresetName",
+      "On",
+      "Colour",
+      "Volume",
+      "MinVolume",
+      "Linear"
+    ],
+    "children": {
+      "Colour": {
+        "string": "Red",
+        "type": 4
+      },
+      "Linear": {
+        "state": true,
+        "type": 1
+      },
+      "MinVolume": {
+        "type": 0,
+        "value": 0
+      },
+      "On": {
+        "state": true,
+        "type": 1
+      },
+      "PresetName": {
+        "string": "+ DEFAULT LINEAR",
+        "type": 8
+      },
+      "Volume": {
+        "type": 0,
+        "value": 100
+      }
+    },
+    "type": "Node"
+  },
+  "White Boost": {
+    "childorder": [
+      "PresetName",
+      "Gain",
+      "Treble",
+      "Bass",
+      "Volume",
+      "On",
+      "Colour"
+    ],
+    "children": {
+      "Bass": {
+        "type": 0,
+        "value": 42
+      },
+      "Colour": {
+        "string": "Yellow",
+        "type": 4
+      },
+      "Gain": {
+        "type": 0,
+        "value": 0
+      },
+      "On": {
+        "state": true,
+        "type": 1
+      },
+      "PresetName": {
+        "string": "ANALOG WARMTH",
+        "type": 8
+      },
+      "Treble": {
+        "type": 0,
+        "value": 45
+      },
+      "Volume": {
+        "type": 0,
+        "value": 27
       }
     },
     "type": "Node"
@@ -546,38 +810,6 @@
     },
     "type": "Node"
   },
-  "Input": {
-    "childorder": [
-      "FilterThreshold",
-      "GateRelease",
-      "GateThresh",
-      "InputGain",
-      "PresetName"
-    ],
-    "children": {
-      "FilterThreshold": {
-        "type": 0,
-        "value": -120.0
-      },
-      "GateRelease": {
-        "type": 0,
-        "value": 11
-      },
-      "GateThresh": {
-        "type": 0,
-        "value": -60
-      },
-      "InputGain": {
-        "type": 0,
-        "value": 0
-      },
-      "PresetName": {
-        "string": "",
-        "type": 8
-      }
-    },
-    "type": "Node"
-  },
   "Multi Chorus": {
     "childorder": [
       "PresetName",
@@ -645,130 +877,44 @@
     },
     "type": "Node"
   },
-  "Output": {
+  "Harm": {
     "childorder": [
       "PresetName",
-      "RigVolume",
-      "RigWidth",
-      "ToAmpGain"
-    ],
-    "children": {
-      "PresetName": {
-        "string": "",
-        "type": 8
-      },
-      "RigVolume": {
-        "type": 0,
-        "value": 5.5
-      },
-      "RigWidth": {
-        "type": 0,
-        "value": 50
-      },
-      "ToAmpGain": {
-        "type": 0,
-        "value": 0
-      }
-    },
-    "type": "Node"
-  },
-  "Rig": {
-    "childorder": [
-      "PresetName",
-      "Tempo",
-      "TempoFromMaster"
-    ],
-    "children": {
-      "PresetName": {
-        "string": "017 PURPLE BIKE",
-        "type": 8
-      },
-      "Tempo": {
-        "type": 0,
-        "value": 114
-      },
-      "TempoFromMaster": {
-        "state": false,
-        "type": 1
-      }
-    },
-    "type": "Node"
-  },
-  "Volume": {
-    "childorder": [
-      "PresetName",
-      "On",
-      "Colour",
-      "Volume",
-      "MinVolume",
-      "Linear"
-    ],
-    "children": {
-      "Colour": {
-        "string": "Red",
-        "type": 4
-      },
-      "Linear": {
-        "state": false,
-        "type": 1
-      },
-      "MinVolume": {
-        "type": 0,
-        "value": 0
-      },
-      "On": {
-        "state": true,
-        "type": 1
-      },
-      "PresetName": {
-        "string": "",
-        "type": 8
-      },
-      "Volume": {
-        "type": 0,
-        "value": 100
-      }
-    },
-    "type": "Node"
-  },
-  "White Boost": {
-    "childorder": [
-      "PresetName",
-      "Gain",
-      "Treble",
-      "Bass",
-      "Volume",
+      "Mode",
+      "Pitch",
+      "Mix",
+      "Offset",
       "On",
       "Colour"
     ],
     "children": {
-      "Bass": {
-        "type": 0,
-        "value": 32
-      },
       "Colour": {
-        "string": "Yellow",
+        "string": "Blue",
         "type": 4
       },
-      "Gain": {
+      "Mix": {
         "type": 0,
-        "value": 6
+        "value": 10
+      },
+      "Mode": {
+        "string": "+ 4th / 5th",
+        "type": 4
+      },
+      "Offset": {
+        "type": 0,
+        "value": 25
       },
       "On": {
         "state": false,
         "type": 1
       },
+      "Pitch": {
+        "type": 0,
+        "value": 100
+      },
       "PresetName": {
-        "string": "ANALOG WARMTH",
+        "string": "+ 4TH_5TH",
         "type": 8
-      },
-      "Treble": {
-        "type": 0,
-        "value": 36
-      },
-      "Volume": {
-        "type": 0,
-        "value": 54
       }
     },
     "type": "Node"
@@ -986,484 +1132,6 @@
     },
     "type": "Node"
   },
-  "DynIII Comp": {
-    "childorder": [
-      "PresetName",
-      "On",
-      "Colour",
-      "Threshold",
-      "Attack",
-      "Release",
-      "Ratio",
-      "Knee",
-      "Gain"
-    ],
-    "children": {
-      "Attack": {
-        "type": 0,
-        "value": 1.73000001907349
-      },
-      "Colour": {
-        "string": "Red",
-        "type": 4
-      },
-      "Gain": {
-        "type": 0,
-        "value": 6.09999990463257
-      },
-      "Knee": {
-        "type": 0,
-        "value": 15
-      },
-      "On": {
-        "state": true,
-        "type": 1
-      },
-      "PresetName": {
-        "string": "+ DEFAULT",
-        "type": 8
-      },
-      "Ratio": {
-        "type": 0,
-        "value": 6.80000019073486
-      },
-      "Release": {
-        "type": 0,
-        "value": 141
-      },
-      "Threshold": {
-        "type": 0,
-        "value": -28.6000003814697
-      }
-    },
-    "type": "Node"
-  },
-  "Harm": {
-    "childorder": [
-      "PresetName",
-      "Mode",
-      "Pitch",
-      "Mix",
-      "Offset",
-      "On",
-      "Colour"
-    ],
-    "children": {
-      "Colour": {
-        "string": "Blue",
-        "type": 4
-      },
-      "Mix": {
-        "type": 0,
-        "value": 10
-      },
-      "Mode": {
-        "string": "+ 4th / 5th",
-        "type": 4
-      },
-      "Offset": {
-        "type": 0,
-        "value": 25
-      },
-      "On": {
-        "state": false,
-        "type": 1
-      },
-      "Pitch": {
-        "type": 0,
-        "value": 100
-      },
-      "PresetName": {
-        "string": "+ 4TH_5TH",
-        "type": 8
-      }
-    },
-    "type": "Node"
-  },
-  "Stereo Doubler": {
-    "childorder": [
-      "PresetName",
-      "Intensity",
-      "Separation",
-      "Width",
-      "On",
-      "Colour"
-    ],
-    "children": {
-      "Colour": {
-        "string": "Red",
-        "type": 4
-      },
-      "Intensity": {
-        "type": 0,
-        "value": 80
-      },
-      "On": {
-        "state": false,
-        "type": 1
-      },
-      "PresetName": {
-        "string": "+DEFAULT",
-        "type": 8
-      },
-      "Separation": {
-        "type": 0,
-        "value": 30
-      },
-      "Width": {
-        "type": 0,
-        "value": 75
-      }
-    },
-    "type": "Node"
-  },
-  "AIR Delay": {
-    "childorder": [
-      "PresetName",
-      "Sync",
-      "On",
-      "Colour",
-      "Delay",
-      "Feedback",
-      "Ratio",
-      "Width",
-      "FdbkHighCut",
-      "FdbkResoFreq",
-      "FdbkReso",
-      "LoCut",
-      "Mix",
-      "Tails"
-    ],
-    "children": {
-      "Colour": {
-        "string": "Green",
-        "type": 4
-      },
-      "Delay": {
-        "type": 0,
-        "value": 283
-      },
-      "FdbkHighCut": {
-        "type": 0,
-        "value": 14300
-      },
-      "FdbkReso": {
-        "type": 0,
-        "value": 50
-      },
-      "FdbkResoFreq": {
-        "type": 0,
-        "value": 2575
-      },
-      "Feedback": {
-        "type": 0,
-        "value": 5
-      },
-      "LoCut": {
-        "type": 0,
-        "value": 200
-      },
-      "Mix": {
-        "type": 0,
-        "value": 6
-      },
-      "On": {
-        "state": false,
-        "type": 1
-      },
-      "PresetName": {
-        "string": "+DEFAULT MONO",
-        "type": 8
-      },
-      "Ratio": {
-        "type": 0,
-        "value": 0
-      },
-      "Sync": {
-        "state": false,
-        "type": 1
-      },
-      "Tails": {
-        "state": false,
-        "type": 1
-      },
-      "Width": {
-        "type": 0,
-        "value": 100
-      }
-    },
-    "type": "Node"
-  },
-  "Graphic EQ 2": {
-    "childorder": [
-      "PresetName",
-      "On",
-      "Colour",
-      "LoGain",
-      "LoMidGain",
-      "MidGain",
-      "HiMidGain",
-      "HiGain",
-      "Gain"
-    ],
-    "children": {
-      "Colour": {
-        "string": "Yellow",
-        "type": 4
-      },
-      "Gain": {
-        "type": 0,
-        "value": 6
-      },
-      "HiGain": {
-        "type": 0,
-        "value": 0.5
-      },
-      "HiMidGain": {
-        "type": 0,
-        "value": 1.5
-      },
-      "LoGain": {
-        "type": 0,
-        "value": 1
-      },
-      "LoMidGain": {
-        "type": 0,
-        "value": 0.800000011920929
-      },
-      "MidGain": {
-        "type": 0,
-        "value": 2
-      },
-      "On": {
-        "state": false,
-        "type": 1
-      },
-      "PresetName": {
-        "string": "+DEFAULT",
-        "type": 8
-      }
-    },
-    "type": "Node"
-  },
-  "IR": {
-    "childorder": [
-      "PresetName",
-      "PresetName2",
-      "Doubling",
-      "DoubleStates",
-      "IR",
-      "Gain",
-      "HiCut",
-      "LoCut",
-      "Mix",
-      "IR2",
-      "Gain2",
-      "HiCut2",
-      "LoCut2",
-      "Mix2",
-      "On",
-      "Colour"
-    ],
-    "children": {
-      "Colour": {
-        "string": "Green",
-        "type": 4
-      },
-      "DoubleStates": {
-        "state": false,
-        "type": 3
-      },
-      "Doubling": {
-        "state": true,
-        "type": 1
-      },
-      "Gain": {
-        "type": 0,
-        "value": -15.5
-      },
-      "Gain2": {
-        "type": 0,
-        "value": -15.5
-      },
-      "HiCut": {
-        "type": 0,
-        "value": 9665
-      },
-      "HiCut2": {
-        "type": 0,
-        "value": 9665
-      },
-      "IR": {
-        "string": "[directory](TANGERINE212OB)[name](TANGERINE212OB_414_BRIGHT)",
-        "type": 8
-      },
-      "IR2": {
-        "string": "[directory](TANGERINE212OB)[name](TANGERINE212OB_121_BRIGHT)",
-        "type": 8
-      },
-      "LoCut": {
-        "type": 0,
-        "value": 60
-      },
-      "LoCut2": {
-        "type": 0,
-        "value": 60
-      },
-      "Mix": {
-        "type": 0,
-        "value": 100
-      },
-      "Mix2": {
-        "type": 0,
-        "value": 100
-      },
-      "On": {
-        "state": true,
-        "type": 1
-      },
-      "PresetName": {
-        "string": "RYTHM",
-        "type": 8
-      },
-      "PresetName2": {
-        "string": "RYTHM",
-        "type": 8
-      }
-    },
-    "type": "Node"
-  },
-  "Mix": {
-    "childorder": [
-      "Para1Level",
-      "Para2Level",
-      "Para1Pan",
-      "Para2Pan",
-      "ParaDelay",
-      "PresetName"
-    ],
-    "children": {
-      "Para1Level": {
-        "type": 0,
-        "value": -6
-      },
-      "Para1Pan": {
-        "type": 0,
-        "value": 0
-      },
-      "Para2Level": {
-        "type": 0,
-        "value": -6
-      },
-      "Para2Pan": {
-        "type": 0,
-        "value": 0
-      },
-      "ParaDelay": {
-        "type": 0,
-        "value": 0
-      },
-      "PresetName": {
-        "string": "",
-        "type": 8
-      }
-    },
-    "type": "Node"
-  },
-  "White Boost 2": {
-    "childorder": [
-      "PresetName",
-      "Gain",
-      "Treble",
-      "Bass",
-      "Volume",
-      "On",
-      "Colour"
-    ],
-    "children": {
-      "Bass": {
-        "type": 0,
-        "value": 80
-      },
-      "Colour": {
-        "string": "Yellow",
-        "type": 4
-      },
-      "Gain": {
-        "type": 0,
-        "value": 10
-      },
-      "On": {
-        "state": false,
-        "type": 1
-      },
-      "PresetName": {
-        "string": "+DEFAULT",
-        "type": 8
-      },
-      "Treble": {
-        "type": 0,
-        "value": 76
-      },
-      "Volume": {
-        "type": 0,
-        "value": 100
-      }
-    },
-    "type": "Node"
-  },
-  "Spring Reverb": {
-    "childorder": [
-      "Colour",
-      "Decay",
-      "DiffusionOn",
-      "Mix",
-      "On",
-      "PresetName",
-      "Tails",
-      "Tone",
-      "Width"
-    ],
-    "children": {
-      "Colour": {
-        "string": "Blue",
-        "type": 4
-      },
-      "Decay": {
-        "type": 0,
-        "value": 1.89999997615814
-      },
-      "DiffusionOn": {
-        "state": true,
-        "type": 1
-      },
-      "Mix": {
-        "type": 0,
-        "value": 15
-      },
-      "On": {
-        "state": true,
-        "type": 1
-      },
-      "PresetName": {
-        "string": "+ DEFAULT STEREO",
-        "type": 8
-      },
-      "Tails": {
-        "state": false,
-        "type": 1
-      },
-      "Tone": {
-        "type": 0,
-        "value": 8
-      },
-      "Width": {
-        "type": 0,
-        "value": 90
-      }
-    },
-    "type": "Node"
-  },
   "Chorus": {
     "childorder": [
       "PresetName",
@@ -1511,6 +1179,216 @@
     },
     "type": "Node"
   },
+  "Stereo Doubler": {
+    "childorder": [
+      "PresetName",
+      "Intensity",
+      "Separation",
+      "Width",
+      "On",
+      "Colour"
+    ],
+    "children": {
+      "Colour": {
+        "string": "Red",
+        "type": 4
+      },
+      "Intensity": {
+        "type": 0,
+        "value": 90
+      },
+      "On": {
+        "state": true,
+        "type": 1
+      },
+      "PresetName": {
+        "string": "ROUGH DOUBLE",
+        "type": 8
+      },
+      "Separation": {
+        "type": 0,
+        "value": 25
+      },
+      "Width": {
+        "type": 0,
+        "value": 16
+      }
+    },
+    "type": "Node"
+  },
+  "Tri Fuzz": {
+    "childorder": [
+      "PresetName",
+      "Volume",
+      "Sustain",
+      "Tone",
+      "On",
+      "Colour"
+    ],
+    "children": {
+      "Colour": {
+        "string": "Yellow",
+        "type": 4
+      },
+      "On": {
+        "state": true,
+        "type": 1
+      },
+      "PresetName": {
+        "string": "CRUSHY",
+        "type": 8
+      },
+      "Sustain": {
+        "type": 0,
+        "value": 100
+      },
+      "Tone": {
+        "type": 0,
+        "value": 0
+      },
+      "Volume": {
+        "type": 0,
+        "value": 20
+      }
+    },
+    "type": "Node"
+  },
+  "BBD Delay": {
+    "childorder": [
+      "Colour",
+      "Delay",
+      "Feedback",
+      "Hiss",
+      "InputGain",
+      "LFODepth",
+      "LFOSpeed",
+      "Mix",
+      "On",
+      "PresetName",
+      "Sync",
+      "Tails"
+    ],
+    "children": {
+      "Colour": {
+        "string": "Green",
+        "type": 4
+      },
+      "Delay": {
+        "string": "3/16",
+        "type": 4
+      },
+      "Feedback": {
+        "type": 0,
+        "value": 47
+      },
+      "Hiss": {
+        "state": false,
+        "type": 1
+      },
+      "InputGain": {
+        "type": 0,
+        "value": 50
+      },
+      "LFODepth": {
+        "type": 0,
+        "value": 0
+      },
+      "LFOSpeed": {
+        "type": 0,
+        "value": 1.29999995231628
+      },
+      "Mix": {
+        "type": 0,
+        "value": 25
+      },
+      "On": {
+        "state": false,
+        "type": 1
+      },
+      "PresetName": {
+        "string": "DOUBLE",
+        "type": 8
+      },
+      "Sync": {
+        "state": true,
+        "type": 1
+      },
+      "Tails": {
+        "state": false,
+        "type": 1
+      }
+    },
+    "type": "Node"
+  },
+  "Orange Phaser": {
+    "childorder": [
+      "PresetName",
+      "Sync",
+      "On",
+      "Colour",
+      "Rate",
+      "Stereo"
+    ],
+    "children": {
+      "Colour": {
+        "string": "Orange",
+        "type": 4
+      },
+      "On": {
+        "state": false,
+        "type": 1
+      },
+      "PresetName": {
+        "string": "+ DEFAULT MONO",
+        "type": 8
+      },
+      "Rate": {
+        "type": 0,
+        "value": 1.10000002384186
+      },
+      "Stereo": {
+        "state": false,
+        "type": 1
+      },
+      "Sync": {
+        "state": false,
+        "type": 1
+      }
+    },
+    "type": "Node"
+  },
+  "Shine Wah": {
+    "childorder": [
+      "PresetName",
+      "Level",
+      "MakeUp",
+      "On",
+      "Colour"
+    ],
+    "children": {
+      "Colour": {
+        "string": "Orange",
+        "type": 4
+      },
+      "Level": {
+        "type": 0,
+        "value": 100
+      },
+      "MakeUp": {
+        "type": 0,
+        "value": 5
+      },
+      "On": {
+        "state": true,
+        "type": 1
+      },
+      "PresetName": {
+        "string": "+ DEFAULT",
+        "type": 8
+      }
+    },
+    "type": "Node"
+  },
   "Black Wah": {
     "childorder": [
       "PresetName",
@@ -1539,43 +1417,6 @@
       "PresetName": {
         "string": "+DEFAULT",
         "type": 8
-      }
-    },
-    "type": "Node"
-  },
-  "Orange Phaser": {
-    "childorder": [
-      "PresetName",
-      "Sync",
-      "On",
-      "Colour",
-      "Rate",
-      "Stereo"
-    ],
-    "children": {
-      "Colour": {
-        "string": "Orange",
-        "type": 4
-      },
-      "On": {
-        "state": false,
-        "type": 1
-      },
-      "PresetName": {
-        "string": "HKKVB",
-        "type": 8
-      },
-      "Rate": {
-        "string": "1/4",
-        "type": 4
-      },
-      "Stereo": {
-        "state": true,
-        "type": 1
-      },
-      "Sync": {
-        "state": true,
-        "type": 1
       }
     },
     "type": "Node"
@@ -1761,234 +1602,6 @@
     },
     "type": "Node"
   },
-  "Gate": {
-    "childorder": [
-      "PresetName",
-      "Threshold",
-      "Release",
-      "FilterThreshhold",
-      "On",
-      "Colour"
-    ],
-    "children": {
-      "Colour": {
-        "string": "Red",
-        "type": 4
-      },
-      "FilterThreshhold": {
-        "type": 0,
-        "value": -120
-      },
-      "On": {
-        "state": true,
-        "type": 1
-      },
-      "PresetName": {
-        "string": "+DEFAULT GATE",
-        "type": 8
-      },
-      "Release": {
-        "type": 0,
-        "value": 151
-      },
-      "Threshold": {
-        "type": 0,
-        "value": -66
-      }
-    },
-    "type": "Node"
-  },
-  "BBD Delay": {
-    "childorder": [
-      "Colour",
-      "Delay",
-      "Feedback",
-      "Hiss",
-      "InputGain",
-      "LFODepth",
-      "LFOSpeed",
-      "Mix",
-      "On",
-      "PresetName",
-      "Sync",
-      "Tails"
-    ],
-    "children": {
-      "Colour": {
-        "string": "Green",
-        "type": 4
-      },
-      "Delay": {
-        "string": "3/16",
-        "type": 4
-      },
-      "Feedback": {
-        "type": 0,
-        "value": 47
-      },
-      "Hiss": {
-        "state": false,
-        "type": 1
-      },
-      "InputGain": {
-        "type": 0,
-        "value": 50
-      },
-      "LFODepth": {
-        "type": 0,
-        "value": 0
-      },
-      "LFOSpeed": {
-        "type": 0,
-        "value": 1.29999995231628
-      },
-      "Mix": {
-        "type": 0,
-        "value": 25
-      },
-      "On": {
-        "state": false,
-        "type": 1
-      },
-      "PresetName": {
-        "string": "DOUBLE",
-        "type": 8
-      },
-      "Sync": {
-        "state": true,
-        "type": 1
-      },
-      "Tails": {
-        "state": false,
-        "type": 1
-      }
-    },
-    "type": "Node"
-  },
-  "Shine Wah": {
-    "childorder": [
-      "PresetName",
-      "Level",
-      "MakeUp",
-      "On",
-      "Colour"
-    ],
-    "children": {
-      "Colour": {
-        "string": "Orange",
-        "type": 4
-      },
-      "Level": {
-        "type": 0,
-        "value": 100
-      },
-      "MakeUp": {
-        "type": 0,
-        "value": 5
-      },
-      "On": {
-        "state": true,
-        "type": 1
-      },
-      "PresetName": {
-        "string": "+ DEFAULT",
-        "type": 8
-      }
-    },
-    "type": "Node"
-  },
-  "Cab 2": {
-    "childorder": [
-      "PresetName",
-      "PresetName2",
-      "CabType",
-      "CabType2",
-      "Doubling",
-      "DoubleStates",
-      "On",
-      "Colour",
-      "MicType",
-      "MicType2",
-      "OnAxis",
-      "OnAxis2",
-      "Breakup",
-      "Breakup2",
-      "OutGain",
-      "OutGain2",
-      "AmpCompGain"
-    ],
-    "children": {
-      "AmpCompGain": {
-        "type": 0,
-        "value": 0
-      },
-      "Breakup": {
-        "type": 0,
-        "value": 0
-      },
-      "Breakup2": {
-        "type": 0,
-        "value": 0
-      },
-      "CabType": {
-        "string": "4x12 Classic 30W",
-        "type": 4
-      },
-      "CabType2": {
-        "string": "2x12 Silver Cone",
-        "type": 4
-      },
-      "Colour": {
-        "string": "Light Blue",
-        "type": 4
-      },
-      "DoubleStates": {
-        "state": false,
-        "type": 3
-      },
-      "Doubling": {
-        "state": false,
-        "type": 1
-      },
-      "MicType": {
-        "string": "Dyn 57",
-        "type": 4
-      },
-      "MicType2": {
-        "string": "Dyn 7",
-        "type": 4
-      },
-      "On": {
-        "state": true,
-        "type": 1
-      },
-      "OnAxis": {
-        "state": true,
-        "type": 1
-      },
-      "OnAxis2": {
-        "state": false,
-        "type": 1
-      },
-      "OutGain": {
-        "type": 0,
-        "value": 0
-      },
-      "OutGain2": {
-        "type": 0,
-        "value": 0
-      },
-      "PresetName": {
-        "string": "+4X12 CLASSIC 30W",
-        "type": 8
-      },
-      "PresetName2": {
-        "string": "",
-        "type": 8
-      }
-    },
-    "type": "Node"
-  },
   "AIR Filter": {
     "childorder": [
       "PresetName",
@@ -2099,43 +1712,6 @@
       "Sync": {
         "state": true,
         "type": 1
-      }
-    },
-    "type": "Node"
-  },
-  "Tri Fuzz": {
-    "childorder": [
-      "PresetName",
-      "Volume",
-      "Sustain",
-      "Tone",
-      "On",
-      "Colour"
-    ],
-    "children": {
-      "Colour": {
-        "string": "Yellow",
-        "type": 4
-      },
-      "On": {
-        "state": true,
-        "type": 1
-      },
-      "PresetName": {
-        "string": "CRUSHY",
-        "type": 8
-      },
-      "Sustain": {
-        "type": 0,
-        "value": 100
-      },
-      "Tone": {
-        "type": 0,
-        "value": 0
-      },
-      "Volume": {
-        "type": 0,
-        "value": 20
       }
     },
     "type": "Node"
@@ -2307,6 +1883,98 @@
     },
     "type": "Node"
   },
+  "Cab 2": {
+    "childorder": [
+      "PresetName",
+      "PresetName2",
+      "CabType",
+      "CabType2",
+      "Doubling",
+      "DoubleStates",
+      "On",
+      "Colour",
+      "MicType",
+      "MicType2",
+      "OnAxis",
+      "OnAxis2",
+      "Breakup",
+      "Breakup2",
+      "OutGain",
+      "OutGain2",
+      "AmpCompGain"
+    ],
+    "children": {
+      "AmpCompGain": {
+        "type": 0,
+        "value": 0
+      },
+      "Breakup": {
+        "type": 0,
+        "value": 0
+      },
+      "Breakup2": {
+        "type": 0,
+        "value": 0
+      },
+      "CabType": {
+        "string": "8x10 Blue Line",
+        "type": 4
+      },
+      "CabType2": {
+        "string": "2x12 Silver Cone",
+        "type": 4
+      },
+      "Colour": {
+        "string": "Green",
+        "type": 4
+      },
+      "DoubleStates": {
+        "state": false,
+        "type": 3
+      },
+      "Doubling": {
+        "state": false,
+        "type": 1
+      },
+      "MicType": {
+        "string": "Dyn 20",
+        "type": 4
+      },
+      "MicType2": {
+        "string": "Dyn 7",
+        "type": 4
+      },
+      "On": {
+        "state": true,
+        "type": 1
+      },
+      "OnAxis": {
+        "state": false,
+        "type": 1
+      },
+      "OnAxis2": {
+        "state": false,
+        "type": 1
+      },
+      "OutGain": {
+        "type": 0,
+        "value": 0
+      },
+      "OutGain2": {
+        "type": 0,
+        "value": 0
+      },
+      "PresetName": {
+        "string": "",
+        "type": 8
+      },
+      "PresetName2": {
+        "string": "",
+        "type": 8
+      }
+    },
+    "type": "Node"
+  },
   "Para EQ 2": {
     "childorder": [
       "PresetName",
@@ -2395,48 +2063,6 @@
       "Type4": {
         "string": "Shelf",
         "type": 4
-      }
-    },
-    "type": "Node"
-  },
-  "Noise Filter": {
-    "childorder": [
-      "PresetName",
-      "On",
-      "Colour",
-      "Hi_Thresh",
-      "Lo_Thresh",
-      "Attack",
-      "Release"
-    ],
-    "children": {
-      "Attack": {
-        "type": 0,
-        "value": 0.9899999499320984
-      },
-      "Colour": {
-        "string": "Red",
-        "type": 4
-      },
-      "Hi_Thresh": {
-        "type": 0,
-        "value": -52.5
-      },
-      "Lo_Thresh": {
-        "type": 0,
-        "value": -47.10000228881836
-      },
-      "On": {
-        "state": true,
-        "type": 1
-      },
-      "PresetName": {
-        "string": "LEAD",
-        "type": 8
-      },
-      "Release": {
-        "type": 0,
-        "value": 100
       }
     },
     "type": "Node"
