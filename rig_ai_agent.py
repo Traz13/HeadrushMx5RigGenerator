@@ -1,0 +1,590 @@
+import json
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional
+
+from rig_builder import RigBuilder
+from headrush_effects_library_embedded import LIBRARY, get_library
+
+
+class RigAIAgentError(Exception):
+    pass
+
+
+@dataclass
+class RigAIAgentConfig:
+    rig_dir: str
+    layout_mode: str = "compact"
+    default_author: str = "Matt"
+    default_color: int = 0
+    default_tempo: float = 120.0
+
+
+class RigAIAgent:
+    """
+    AI planner + compiler layer for HeadRush MX5 rigs.
+
+    Responsibilities:
+    - use the embedded PDF library as the canonical catalog
+    - validate normalized rig specs
+    - compile them through RigBuilder v6.2
+    """
+
+    def __init__(self, config: RigAIAgentConfig):
+        self.config = config
+        self.library = LIBRARY
+
+    # ------------------------------------------------------------------
+    # Library helpers
+    # ------------------------------------------------------------------
+
+    def _normalize_text(self, text: str) -> str:
+        return "".join(ch.lower() for ch in str(text) if ch.isalnum())
+
+    def _iter_library_entries(self):
+        data = get_library()
+
+        for category in data.get("categories", []):
+            category_name = category.get("name")
+
+            for block in category.get("blocks", []):
+                block_name = block.get("name")
+
+                yield {
+                    "kind": "block",
+                    "category": category_name,
+                    "block": block_name,
+                    "model": None,
+                    "parameters": [],
+                }
+
+                for model in block.get("models", []):
+                    model_name = model.get("name")
+                    params = [p.get("name") for p in model.get("parameters", []) if p.get("name")]
+
+                    yield {
+                        "kind": "model",
+                        "category": category_name,
+                        "block": block_name,
+                        "model": model_name,
+                        "parameters": params,
+                    }
+                    
+    def resolve_amp_model_name(self, requested_name: str) -> str:
+        """
+        Resolve an amp model against the embedded library, allowing:
+        - exact match
+        - normalized match
+        - suffix/contains match
+        """
+        requested_norm = self._normalize_text(requested_name)
+
+        candidates = []
+
+        for entry in self._iter_library_entries():
+            if entry["kind"] != "model":
+                continue
+
+            model_name = entry.get("model")
+            if not model_name:
+                continue
+
+            candidates.append(model_name)
+
+            # exact
+            if model_name == requested_name:
+                return model_name
+
+            # normalized exact
+            if self._normalize_text(model_name) == requested_norm:
+                return model_name
+
+        # suffix / contains fallback
+        for model_name in candidates:
+            model_norm = self._normalize_text(model_name)
+
+            if requested_norm in model_norm or model_norm.endswith(requested_norm):
+                return model_name
+
+        raise RigAIAgentError(f"Unknown amp model: {requested_name}")
+
+
+    def list_amp_model_matches(self, requested_name: str, limit: int = 10) -> list[str]:
+        requested_norm = self._normalize_text(requested_name)
+        matches = []
+
+        for entry in self._iter_library_entries():
+            if entry["kind"] != "model":
+                continue
+
+            model_name = entry.get("model")
+            if not model_name:
+                continue
+
+            model_norm = self._normalize_text(model_name)
+            if requested_norm in model_norm or model_norm.endswith(requested_norm):
+                matches.append(model_name)
+
+        return sorted(set(matches))[:limit]
+
+    def resolve_library_entry(self, requested_name: str) -> Dict[str, Any]:
+        requested_norm = self._normalize_text(requested_name)
+
+        # Exact hit first
+        for entry in self._iter_library_entries():
+            if entry["model"] == requested_name or entry["block"] == requested_name:
+                return entry
+
+        # Normalized hit second
+        for entry in self._iter_library_entries():
+            if entry["model"] and self._normalize_text(entry["model"]) == requested_norm:
+                return entry
+            if entry["block"] and self._normalize_text(entry["block"]) == requested_norm:
+                return entry
+
+        raise RigAIAgentError(f"Unknown library block/model: {requested_name}")
+
+    def validate_entry_params(self, requested_name: str, params: Dict[str, Any]) -> Dict[str, Any]:
+        entry = self.resolve_library_entry(requested_name)
+        valid_params = set(entry.get("parameters", []))
+        invalid_params = sorted([k for k in params.keys() if k not in valid_params]) if valid_params else []
+
+        return {
+            "entry": entry,
+            "valid_params": sorted(valid_params),
+            "invalid_params": invalid_params,
+        }
+
+    def list_known_models(self, search: Optional[str] = None) -> List[str]:
+        results = set()
+        needle = (search or "").lower()
+
+        for entry in self._iter_library_entries():
+            if entry["block"] and (not needle or needle in entry["block"].lower()):
+                results.add(entry["block"])
+            if entry["model"] and (not needle or needle in entry["model"].lower()):
+                results.add(entry["model"])
+
+        return sorted(results)
+
+    def list_model_params(self, model_name: str) -> List[str]:
+        try:
+            result = self.validate_entry_params(model_name, {})
+            return result.get("valid_params", [])
+        except RigAIAgentError:
+            return []
+
+    # ------------------------------------------------------------------
+    # Prompt guidance
+    # ------------------------------------------------------------------
+
+    def system_prompt(self) -> str:
+        return """
+    You are an assistant that creates HeadRush MX5 rig plans.
+
+    You do NOT output .rig file structure directly.
+    You output a normalized JSON rig spec only.
+
+    Hard rules:
+    - Use only block names, model names, preset names, IR names, and parameter names that exist in the provided HeadRush library JSON.
+    - Do not invent aliases.
+    - Do not rename parameters.
+    - If a user uses informal tone language, map it to the closest exact library entry and use that exact spelling.
+    - If a parameter is not present on the chosen model, do not include it.
+    - Represent params as an array of objects:
+      [{"name":"GainA","value":72},{"name":"Bass","value":58}]
+    - Use a single linear chain.
+    - Prefer compact layout unless asked otherwise.
+    - Prefer conservative, playable values.
+    - Output JSON only.
+    - "display_name" must be the canonical block name from the library, such as "Gate" or "AIR Delay".
+    - Do not put preset-like names such as "Default Gate" into "display_name".
+    - For IR blocks, put the IR name in "ir_value", not "display_name".
+    - For cab blocks, put the cab name in "cab_type", not "display_name".
+    - For amp blocks, put the amp model in "model_type", not "display_name".
+    - Use "display_name" for effect blocks like Gate, AIR Delay, or White Boost.
+    - Put preset labels in "preset_name" only.
+
+    Output JSON with this shape:
+    {
+      "meta": {
+        "name": "...",
+        "author": "...",
+        "color": 0,
+        "tempo": 120
+      },
+      "layout_mode": "compact",
+      "chain": [
+        {
+          "kind": "comp|overdrive|amp|cab|ir|delay|reverb|eq|modulation|wah|filter|volume|block",
+          "display_name": "...",
+          "preset_name": "...",
+          "model_type": "...",
+          "cab_type": "...",
+          "ir_value": "...",
+          "params": [
+            {"name":"ParamName","value":123}
+          ]
+        }
+      ]
+    }
+    """.strip()
+
+    def build_user_prompt(self, user_request: str) -> str:
+        return f"""
+Create a HeadRush MX5 rig plan for this request:
+
+{user_request}
+
+Use a single linear chain.
+Prefer realistic, playable values.
+Return JSON only.
+""".strip()
+
+    # ------------------------------------------------------------------
+    # Spec normalization / validation
+    # ------------------------------------------------------------------
+
+    def normalize_spec(self, spec: Dict[str, Any]) -> Dict[str, Any]:
+        if "meta" not in spec or not isinstance(spec["meta"], dict):
+            spec["meta"] = {}
+
+        spec["meta"].setdefault("author", self.config.default_author)
+        spec["meta"].setdefault("color", self.config.default_color)
+        spec["meta"].setdefault("tempo", self.config.default_tempo)
+        spec.setdefault("layout_mode", self.config.layout_mode)
+        spec.setdefault("chain", [])
+
+        return spec
+        
+    def normalize_block_params(self, block: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Normalize common AI/user parameter names into HeadRush names.
+        Assumes block["params"] is already a dict.
+        """
+        kind = block.get("kind")
+        display_name = (block.get("display_name") or "").strip()
+
+        params = block.get("params", {}) or {}
+        if not isinstance(params, dict):
+            params = self._params_array_to_dict(params)
+
+        def move(old_key: str, new_key: str):
+            if old_key in params and new_key not in params:
+                params[new_key] = params.pop(old_key)
+
+        # Generic aliases
+        move("Mid", "Middle")
+        move("Output", "Gain")
+        move("OutputLevel", "Gain")
+        move("Output Level", "Gain")
+
+        # Compressor-specific aliases
+        if kind == "comp" or display_name.lower() == "dyniii comp":
+            move("Level", "Gain")
+            move("Makeup", "Gain")
+            move("MakeupGain", "Gain")
+            move("Makeup Gain", "Gain")
+
+        # Amp-oriented alias
+        if kind == "amp":
+            move("Mid", "Middle")
+            # Optional: common amp alias cleanup
+            move("Gain", "GainA")
+            move("Depth", "TremDepth")
+
+        block["params"] = params
+        return block
+        
+    def normalize_block_identity(self, block: Dict[str, Any]) -> Dict[str, Any]:
+        kind = block.get("kind")
+
+        display_name = block.get("display_name")
+        preset_name = block.get("preset_name")
+        model_type = block.get("model_type")
+        cab_type = block.get("cab_type")
+        ir_value = block.get("ir_value")
+
+        # Normalize empty-string values to None
+        for key in ["display_name", "preset_name", "model_type", "cab_type", "ir_value", "section"]:
+            if block.get(key) == "":
+                block[key] = None
+
+        # Common preset-ish naming mistakes
+        if isinstance(display_name, str):
+            cleaned = display_name.strip()
+
+            replacements = {
+                "Default Gate": "Gate",
+                "Default Noise Gate": "Gate",
+                "Noise Gate": "Gate",
+            }
+
+            if cleaned in replacements:
+                block["display_name"] = replacements[cleaned]
+                display_name = block["display_name"]
+
+            elif cleaned.lower().startswith("default "):
+                stripped = cleaned[8:].strip()
+                try:
+                    self.resolve_library_entry(stripped)
+                    block["display_name"] = stripped
+                    display_name = stripped
+                except RigAIAgentError:
+                    pass
+
+        # Kind-specific field normalization
+        if kind == "amp":
+            # If model_type is missing, fall back to display_name
+            if not block.get("model_type") and block.get("display_name"):
+                block["model_type"] = block["display_name"]
+            # Amp specs usually do not need display_name
+            if block.get("display_name") and block.get("model_type"):
+                block["display_name"] = None
+
+        elif kind == "cab":
+            # If cab_type is missing, use display_name
+            if not block.get("cab_type") and block.get("display_name"):
+                block["cab_type"] = block["display_name"]
+
+        elif kind == "ir":
+            # If ir_value is missing, use display_name
+            if not block.get("ir_value") and block.get("display_name"):
+                block["ir_value"] = block["display_name"]
+
+        elif kind == "block":
+            # Gate is almost always pre
+            if block.get("display_name") == "Gate" and not block.get("section"):
+                block["section"] = "pre"
+
+        return block
+
+    def _params_array_to_dict(self, params):
+        if isinstance(params, dict):
+            # Handle accidental single {"name": "...", "value": ...} object
+            if "name" in params and "value" in params and len(params) <= 2:
+                return {params["name"]: params.get("value")}
+            return params
+
+        if isinstance(params, list):
+            out = {}
+            for item in params:
+                if isinstance(item, dict) and "name" in item:
+                    out[item["name"]] = item.get("value")
+            return out
+
+        return {}
+        
+    def validate_spec(self, spec: Dict[str, Any]) -> None:
+        spec = self.normalize_spec(spec)
+
+        if not isinstance(spec.get("chain"), list):
+            raise RigAIAgentError("Spec 'chain' must be a list.")
+
+        for i, block in enumerate(spec["chain"]):
+            if not isinstance(block, dict):
+                raise RigAIAgentError(f"Chain entry {i} must be an object.")
+
+            params = self._params_array_to_dict(block.get("params", []))
+            block["params"] = params
+
+            block = self.normalize_block_params(block)
+            block = self.normalize_block_identity(block)
+            spec["chain"][i] = block
+
+            kind = block.get("kind")
+            params = block.get("params", {})
+
+            if not isinstance(params, dict):
+                raise RigAIAgentError(f"Chain entry {i} params must be a dict.")
+
+            if kind == "amp":
+                model_type = block.get("model_type")
+                if not model_type:
+                    raise RigAIAgentError(f"Chain entry {i} amp is missing 'model_type'.")
+
+                canonical_model = self.resolve_amp_model_name(model_type)
+                block["model_type"] = canonical_model
+
+                result = self.validate_entry_params(canonical_model, params)
+                invalid = result.get("invalid_params", [])
+                if invalid:
+                    raise RigAIAgentError(
+                        f"Amp '{canonical_model}' has invalid params: {invalid}. "
+                        f"Valid params: {result.get('valid_params', [])}"
+                    )
+
+            elif kind == "cab":
+                cab_type = block.get("cab_type") or block.get("display_name")
+                if not cab_type:
+                    raise RigAIAgentError(f"Chain entry {i} cab is missing 'cab_type' or 'display_name'.")
+                # Keep cab validation permissive for now; builder resolves structure.
+
+            elif kind == "ir":
+                ir_value = block.get("ir_value")
+                if not ir_value:
+                    raise RigAIAgentError(f"Chain entry {i} ir is missing 'ir_value'.")
+                # Keep IR validation permissive for now; builder resolves structure.
+
+            else:
+                display_name = block.get("display_name")
+                if not display_name:
+                    raise RigAIAgentError(f"Chain entry {i} kind '{kind}' is missing 'display_name'.")
+
+                # Effect validation is softer because some rig-visible effect names
+                # don't map 1:1 to library models. Validate if resolvable; otherwise
+                # let RigBuilder v6.2 do hybrid resolution.
+                try:
+                    result = self.validate_entry_params(display_name, params)
+                    invalid = result.get("invalid_params", [])
+                    if invalid:
+                        raise RigAIAgentError(
+                            f"Effect '{display_name}' has invalid params: {invalid}. "
+                            f"Valid params: {result.get('valid_params', [])}"
+                        )
+                except RigAIAgentError:
+                    pass
+
+    # ------------------------------------------------------------------
+    # Compiler
+    # ------------------------------------------------------------------
+
+    def compile_spec(self, spec: Dict[str, Any], out_path: str) -> str:
+        #print("BLOCK:", kind, block.get("display_name") or block.get("model_type"))
+        #print("PARAMS:", params)
+
+        spec = self.normalize_spec(spec)
+        self.validate_spec(spec)
+
+        builder = RigBuilder(
+            rig_dir=self.config.rig_dir,
+            layout_mode=spec.get("layout_mode", self.config.layout_mode),
+        )
+
+        meta = spec["meta"]
+        builder.set_meta(
+            name=meta.get("name", "AI Rig"),
+            author=meta.get("author", self.config.default_author),
+            color=meta.get("color", self.config.default_color),
+            tempo=meta.get("tempo", self.config.default_tempo),
+        )
+
+        builder.clear_chain()
+
+        for block in spec["chain"]:
+            kind = block.get("kind")
+
+            params = self._params_array_to_dict(block.get("params", []))
+            block["params"] = params
+
+            block = self.normalize_block_params(block)
+            block = self.normalize_block_identity(block)
+
+            params = block.get("params", {})
+
+            if kind == "comp":
+                builder.add_comp(
+                    display_name=block.get("display_name", "DynIII Comp"),
+                    preset_name=block.get("preset_name"),
+                    params=params,
+                )
+
+            elif kind == "overdrive":
+                builder.add_overdrive(
+                    block.get("display_name", "White Boost"),
+                    preset_name=block.get("preset_name"),
+                    params=params,
+                )
+
+            elif kind == "eq":
+                builder.add_eq(
+                    block.get("display_name", "Graphic EQ"),
+                    preset_name=block.get("preset_name"),
+                    params=params,
+                )
+
+            elif kind == "wah":
+                builder.add_wah(
+                    block.get("display_name"),
+                    preset_name=block.get("preset_name"),
+                    params=params,
+                )
+
+            elif kind == "filter":
+                builder.add_filter(
+                    block.get("display_name"),
+                    preset_name=block.get("preset_name"),
+                    params=params,
+                )
+
+            elif kind == "modulation":
+                builder.add_modulation(
+                    block.get("display_name"),
+                    preset_name=block.get("preset_name"),
+                    params=params,
+                )
+
+            elif kind == "delay":
+                builder.add_delay(
+                    block.get("display_name", "AIR Delay"),
+                    preset_name=block.get("preset_name"),
+                    params=params,
+                )
+
+            elif kind == "reverb":
+                builder.add_reverb(
+                    block.get("display_name", "AIR Reverb"),
+                    preset_name=block.get("preset_name"),
+                    params=params,
+                )
+
+            elif kind == "amp":
+                builder.add_amp(
+                    preset_name=block.get("preset_name"),
+                    model_type=block.get("model_type"),
+                    params=params,
+                )
+
+            elif kind == "cab":
+                builder.add_cab(
+                    cab_type=block.get("cab_type") or block.get("display_name"),
+                    params=params,
+                )
+
+            elif kind == "ir":
+                builder.add_ir(
+                    ir_value=block.get("ir_value"),
+                    params=params,
+                )
+
+            elif kind == "volume":
+                builder.add_volume(
+                    params=params,
+                )
+
+            elif kind == "block":
+                builder.add_block(
+                    block.get("display_name"),
+                    section=block.get("section", "pre"),
+                    preset_name=block.get("preset_name"),
+                    params=params,
+                )
+
+            else:
+                raise RigAIAgentError(f"Unsupported block kind: {kind}")
+
+        builder.export(out_path)
+        return out_path
+
+    # ------------------------------------------------------------------
+    # LLM output parser
+    # ------------------------------------------------------------------
+
+    def plan_from_llm_json(self, llm_json_text: str) -> Dict[str, Any]:
+        try:
+            spec = json.loads(llm_json_text)
+        except json.JSONDecodeError as e:
+            raise RigAIAgentError(f"LLM output was not valid JSON: {e}") from e
+
+        spec = self.normalize_spec(spec)
+        self.validate_spec(spec)
+        return spec
