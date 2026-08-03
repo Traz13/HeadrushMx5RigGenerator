@@ -3,7 +3,7 @@ from rig_builder import RigBuilder
 builder = RigBuilder(rig_dir="./Rigs", layout_mode="compact")
 
 builder.set_meta(
-    name="POLY CLEAN V6.2",
+    name="CLEAN TEST V6.2",
     author="Matt",
     color=0,
     tempo=120

@@ -14,4 +14,4 @@ builder.add_delay(
     feedback=30
 )
 
-builder.export("polyphia_clean.rig")
+builder.export("clean_test.rig")
