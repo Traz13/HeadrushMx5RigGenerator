@@ -1,0 +1,804 @@
+{
+  "ModuleType1": {
+    "observed": [
+      [
+        "Empty Slot",
+        6
+      ],
+      [
+        "DynIII Comp",
+        3
+      ],
+      [
+        "AIR Reverb",
+        2
+      ],
+      [
+        "Graphic EQ",
+        1
+      ],
+      [
+        "Gray Comp",
+        1
+      ],
+      [
+        "Black Wah",
+        1
+      ],
+      [
+        "Amp",
+        1
+      ],
+      [
+        "Gate",
+        1
+      ],
+      [
+        "Shine Wah",
+        1
+      ],
+      [
+        "Volume",
+        1
+      ],
+      [
+        "Amp 2",
+        1
+      ],
+      [
+        "Noise Filter",
+        1
+      ]
+    ],
+    "non_empty": [
+      [
+        "DynIII Comp",
+        3
+      ],
+      [
+        "AIR Reverb",
+        2
+      ],
+      [
+        "Graphic EQ",
+        1
+      ],
+      [
+        "Gray Comp",
+        1
+      ],
+      [
+        "Black Wah",
+        1
+      ],
+      [
+        "Amp",
+        1
+      ],
+      [
+        "Gate",
+        1
+      ],
+      [
+        "Shine Wah",
+        1
+      ],
+      [
+        "Volume",
+        1
+      ],
+      [
+        "Amp 2",
+        1
+      ],
+      [
+        "Noise Filter",
+        1
+      ]
+    ]
+  },
+  "ModuleType2": {
+    "observed": [
+      [
+        "Empty Slot",
+        8
+      ],
+      [
+        "White Boost",
+        5
+      ],
+      [
+        "Para EQ",
+        2
+      ],
+      [
+        "Chorus",
+        1
+      ],
+      [
+        "Tape Echo",
+        1
+      ],
+      [
+        "Stereo Doubler",
+        1
+      ],
+      [
+        "Cab 2",
+        1
+      ],
+      [
+        "DynIII Comp",
+        1
+      ]
+    ],
+    "non_empty": [
+      [
+        "White Boost",
+        5
+      ],
+      [
+        "Para EQ",
+        2
+      ],
+      [
+        "Chorus",
+        1
+      ],
+      [
+        "Tape Echo",
+        1
+      ],
+      [
+        "Stereo Doubler",
+        1
+      ],
+      [
+        "Cab 2",
+        1
+      ],
+      [
+        "DynIII Comp",
+        1
+      ]
+    ]
+  },
+  "ModuleType3": {
+    "observed": [
+      [
+        "Empty Slot",
+        7
+      ],
+      [
+        "DynIII Comp",
+        5
+      ],
+      [
+        "White Boost",
+        2
+      ],
+      [
+        "Green JRC-OD",
+        1
+      ],
+      [
+        "White Boost 2",
+        1
+      ],
+      [
+        "Tape Echo 2",
+        1
+      ],
+      [
+        "Amp",
+        1
+      ],
+      [
+        "Tri Fuzz",
+        1
+      ],
+      [
+        "Para EQ",
+        1
+      ]
+    ],
+    "non_empty": [
+      [
+        "DynIII Comp",
+        5
+      ],
+      [
+        "White Boost",
+        2
+      ],
+      [
+        "Green JRC-OD",
+        1
+      ],
+      [
+        "White Boost 2",
+        1
+      ],
+      [
+        "Tape Echo 2",
+        1
+      ],
+      [
+        "Amp",
+        1
+      ],
+      [
+        "Tri Fuzz",
+        1
+      ],
+      [
+        "Para EQ",
+        1
+      ]
+    ]
+  },
+  "ModuleType4": {
+    "observed": [
+      [
+        "Empty Slot",
+        10
+      ],
+      [
+        "Graphic EQ",
+        2
+      ],
+      [
+        "Stereo Doubler",
+        2
+      ],
+      [
+        "Multi Chorus",
+        1
+      ],
+      [
+        "Green JRC-OD",
+        1
+      ],
+      [
+        "Spring Reverb",
+        1
+      ],
+      [
+        "Para EQ",
+        1
+      ],
+      [
+        "Orange Phaser",
+        1
+      ],
+      [
+        "Gray Comp",
+        1
+      ]
+    ],
+    "non_empty": [
+      [
+        "Graphic EQ",
+        2
+      ],
+      [
+        "Stereo Doubler",
+        2
+      ],
+      [
+        "Multi Chorus",
+        1
+      ],
+      [
+        "Green JRC-OD",
+        1
+      ],
+      [
+        "Spring Reverb",
+        1
+      ],
+      [
+        "Para EQ",
+        1
+      ],
+      [
+        "Orange Phaser",
+        1
+      ],
+      [
+        "Gray Comp",
+        1
+      ]
+    ]
+  },
+  "ModuleType5": {
+    "observed": [
+      [
+        "Empty Slot",
+        8
+      ],
+      [
+        "Green JRC-OD",
+        2
+      ],
+      [
+        "Multi Chorus",
+        1
+      ],
+      [
+        "Harm",
+        1
+      ],
+      [
+        "Graphic EQ 2",
+        1
+      ],
+      [
+        "DynIII Comp",
+        1
+      ],
+      [
+        "Rotary",
+        1
+      ],
+      [
+        "Chorus",
+        1
+      ],
+      [
+        "Amp",
+        1
+      ],
+      [
+        "Cab",
+        1
+      ],
+      [
+        "Gray Comp",
+        1
+      ],
+      [
+        "Graphic EQ",
+        1
+      ]
+    ],
+    "non_empty": [
+      [
+        "Green JRC-OD",
+        2
+      ],
+      [
+        "Multi Chorus",
+        1
+      ],
+      [
+        "Harm",
+        1
+      ],
+      [
+        "Graphic EQ 2",
+        1
+      ],
+      [
+        "DynIII Comp",
+        1
+      ],
+      [
+        "Rotary",
+        1
+      ],
+      [
+        "Chorus",
+        1
+      ],
+      [
+        "Amp",
+        1
+      ],
+      [
+        "Cab",
+        1
+      ],
+      [
+        "Gray Comp",
+        1
+      ],
+      [
+        "Graphic EQ",
+        1
+      ]
+    ]
+  },
+  "ModuleType6": {
+    "observed": [
+      [
+        "Amp",
+        14
+      ],
+      [
+        "Empty Slot",
+        2
+      ],
+      [
+        "Multi Chorus",
+        1
+      ],
+      [
+        "Eleven Reverb",
+        1
+      ],
+      [
+        "Cab",
+        1
+      ],
+      [
+        "Tri Fuzz",
+        1
+      ]
+    ],
+    "non_empty": [
+      [
+        "Amp",
+        14
+      ],
+      [
+        "Multi Chorus",
+        1
+      ],
+      [
+        "Eleven Reverb",
+        1
+      ],
+      [
+        "Cab",
+        1
+      ],
+      [
+        "Tri Fuzz",
+        1
+      ]
+    ]
+  },
+  "ModuleType7": {
+    "observed": [
+      [
+        "Cab",
+        12
+      ],
+      [
+        "Amp",
+        2
+      ],
+      [
+        "White Boost",
+        1
+      ],
+      [
+        "Graphic EQ",
+        1
+      ],
+      [
+        "Dyn Delay",
+        1
+      ],
+      [
+        "Rotary",
+        1
+      ],
+      [
+        "Tremolo",
+        1
+      ],
+      [
+        "Para EQ",
+        1
+      ]
+    ],
+    "non_empty": [
+      [
+        "Cab",
+        12
+      ],
+      [
+        "Amp",
+        2
+      ],
+      [
+        "White Boost",
+        1
+      ],
+      [
+        "Graphic EQ",
+        1
+      ],
+      [
+        "Dyn Delay",
+        1
+      ],
+      [
+        "Rotary",
+        1
+      ],
+      [
+        "Tremolo",
+        1
+      ],
+      [
+        "Para EQ",
+        1
+      ]
+    ]
+  },
+  "ModuleType8": {
+    "observed": [
+      [
+        "Empty Slot",
+        6
+      ],
+      [
+        "Volume",
+        3
+      ],
+      [
+        "Dyn Delay",
+        2
+      ],
+      [
+        "Graphic EQ",
+        1
+      ],
+      [
+        "AIR Reverb",
+        1
+      ],
+      [
+        "Orange Phaser",
+        1
+      ],
+      [
+        "DynIII Comp",
+        1
+      ],
+      [
+        "Eleven Reverb",
+        1
+      ],
+      [
+        "Cab 2",
+        1
+      ],
+      [
+        "AIR Filter",
+        1
+      ],
+      [
+        "Cab",
+        1
+      ],
+      [
+        "IR",
+        1
+      ]
+    ],
+    "non_empty": [
+      [
+        "Volume",
+        3
+      ],
+      [
+        "Dyn Delay",
+        2
+      ],
+      [
+        "Graphic EQ",
+        1
+      ],
+      [
+        "AIR Reverb",
+        1
+      ],
+      [
+        "Orange Phaser",
+        1
+      ],
+      [
+        "DynIII Comp",
+        1
+      ],
+      [
+        "Eleven Reverb",
+        1
+      ],
+      [
+        "Cab 2",
+        1
+      ],
+      [
+        "AIR Filter",
+        1
+      ],
+      [
+        "Cab",
+        1
+      ],
+      [
+        "IR",
+        1
+      ]
+    ]
+  },
+  "ModuleType9": {
+    "observed": [
+      [
+        "Empty Slot",
+        9
+      ],
+      [
+        "Eleven Reverb",
+        3
+      ],
+      [
+        "Para EQ",
+        2
+      ],
+      [
+        "AIR Delay",
+        2
+      ],
+      [
+        "Spring Reverb",
+        2
+      ],
+      [
+        "BBD Delay",
+        2
+      ]
+    ],
+    "non_empty": [
+      [
+        "Eleven Reverb",
+        3
+      ],
+      [
+        "Para EQ",
+        2
+      ],
+      [
+        "AIR Delay",
+        2
+      ],
+      [
+        "Spring Reverb",
+        2
+      ],
+      [
+        "BBD Delay",
+        2
+      ]
+    ]
+  },
+  "ModuleType10": {
+    "observed": [
+      [
+        "Empty Slot",
+        10
+      ],
+      [
+        "AIR Reverb",
+        3
+      ],
+      [
+        "Dyn Delay",
+        1
+      ],
+      [
+        "Stereo Doubler",
+        1
+      ],
+      [
+        "IR",
+        1
+      ],
+      [
+        "Amp",
+        1
+      ],
+      [
+        "Eleven Reverb",
+        1
+      ],
+      [
+        "Graphic EQ",
+        1
+      ],
+      [
+        "DynIII Comp",
+        1
+      ]
+    ],
+    "non_empty": [
+      [
+        "AIR Reverb",
+        3
+      ],
+      [
+        "Dyn Delay",
+        1
+      ],
+      [
+        "Stereo Doubler",
+        1
+      ],
+      [
+        "IR",
+        1
+      ],
+      [
+        "Amp",
+        1
+      ],
+      [
+        "Eleven Reverb",
+        1
+      ],
+      [
+        "Graphic EQ",
+        1
+      ],
+      [
+        "DynIII Comp",
+        1
+      ]
+    ]
+  },
+  "ModuleType11": {
+    "observed": [
+      [
+        "Empty Slot",
+        8
+      ],
+      [
+        "Volume",
+        7
+      ],
+      [
+        "Cab",
+        2
+      ],
+      [
+        "Eleven Reverb",
+        1
+      ],
+      [
+        "Graphic EQ",
+        1
+      ],
+      [
+        "Para EQ 2",
+        1
+      ]
+    ],
+    "non_empty": [
+      [
+        "Volume",
+        7
+      ],
+      [
+        "Cab",
+        2
+      ],
+      [
+        "Eleven Reverb",
+        1
+      ],
+      [
+        "Graphic EQ",
+        1
+      ],
+      [
+        "Para EQ 2",
+        1
+      ]
+    ]
+  }
+}
