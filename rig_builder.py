@@ -34,12 +34,8 @@ class RigBuilder:
     - template fallback within the same PDF block category when an exact donor node is unavailable
     """
 
-    BASE_PATCH_ORDER = ["Chain", "Rig", "Input", "Output", "Mix"]
-    EXCLUDED_TEMPLATE_FILES = {
-        "safe_test_from_builder_v4.rig",
-        "test_rig_v3.rig",
-        "v5_linear_test.rig",
-    }
+    BASE_PATCH_ORDER = ["Chain", "Rig", "Input", "Output"]
+    EXCLUDED_TEMPLATE_FILES: Set[str] = set()
 
     SLOT_FAMILIES = {
         "pre": [1, 2, 3, 4, 5],
@@ -90,6 +86,16 @@ class RigBuilder:
         "Middle": "Mid",
         "RigLevel": "RigVolume",
         "Level": "RigVolume",
+        "gain": "GainA",
+        "Gain": "GainA",
+        "bass": "Bass",
+        "treble": "Treble",
+        "mid": "Mid",
+        "master": "Master",
+        "mix": "Mix",
+        "volume": "Volume",
+        "feedback": "Feedback",
+        "Feedback": "Feedback",
     }
 
     NON_TWEAKABLE_CHILDREN = {
@@ -107,19 +113,40 @@ class RigBuilder:
         "IR2",
     }
 
+    # Wrapper fields every chain-slot block carries in a .rig file, but which
+    # a raw device ".block" dump (a bare param snapshot) does not include.
+    BLOCK_ENVELOPE_DEFAULTS = {
+        "PresetName": {"string": "+DEFAULT", "type": 8},
+        "On": {"state": True, "type": 1},
+        "Colour": {"string": "Blue", "type": 4},
+    }
+
     def __init__(
         self,
         donor_rig_path: Optional[str] = None,
-        rig_dir: str = "/mnt/data",
+        rig_dir: str = "./Rigs",
+        blocks_dir: str = "./Blocks",
         layout_mode: str = "compact",
+        verbose: bool = False,
     ):
+        self.verbose = verbose
         self.rig_dir = rig_dir
+        if not os.path.exists(self.rig_dir):
+            repo_rigs = os.path.join(os.path.dirname(__file__), "Rigs")
+            if os.path.exists(repo_rigs):
+                self.rig_dir = repo_rigs
+        self.blocks_dir = blocks_dir
+        if not os.path.isdir(self.blocks_dir):
+            repo_blocks = os.path.join(os.path.dirname(__file__), "Blocks")
+            if os.path.isdir(repo_blocks):
+                self.blocks_dir = repo_blocks
         if layout_mode not in {"compact", "canonical"}:
             raise RigBuilderError("layout_mode must be 'compact' or 'canonical'")
         self.layout_mode = layout_mode
-        self.donor_rig_path = donor_rig_path or self._find_default_donor(rig_dir)
+        self.donor_rig_path = donor_rig_path or self._find_default_donor(self.rig_dir)
         if not self.donor_rig_path or not os.path.exists(self.donor_rig_path):
             raise RigBuilderError("No valid donor rig found.")
+        self._log(f"Donor rig: {self.donor_rig_path}")
 
         with open(self.donor_rig_path, "r", encoding="utf-8") as f:
             self.donor_outer = json.load(f)
@@ -129,7 +156,7 @@ class RigBuilder:
         if not donor_children:
             raise RigBuilderError("Donor rig is missing Patch.children")
 
-        self.registry = self._scan_registry(rig_dir)
+        self.registry = self._scan_registry(self.rig_dir)
         self.base_templates = self._build_base_templates(donor_children)
         self._normalized_pdf_model_index = self._build_pdf_model_index()
         self._normalized_pdf_block_index = self._build_pdf_block_index()
@@ -144,13 +171,16 @@ class RigBuilder:
         self.output_volume = donor_output.get("RigVolume", {}).get("value", 5.5)
 
         self._slots: Dict[int, Tuple[str, Dict[str, Any]]] = {}
+        self._log("RigBuilder ready.")
+
+    def _log(self, message: str):
+        if self.verbose:
+            print(message, flush=True)
 
     # ---------- discovery ----------
 
     def _find_default_donor(self, rig_dir: str) -> Optional[str]:
         preferred = [
-            "POLYPHIA.rig",
-            "POLYPHIA2.rig",
             "084 JUMP SWING.rig",
             "259 FUNKY BASS.rig",
         ]
@@ -167,8 +197,12 @@ class RigBuilder:
         templates: Dict[str, Dict[str, Any]] = {}
         slot_counts: Dict[str, Counter] = defaultdict(Counter)
 
-        for path in sorted(glob.glob(os.path.join(rig_dir, "*.rig"))):
+        rig_paths = sorted(glob.glob(os.path.join(rig_dir, "*.rig")))
+        self._log(f"Scanning {len(rig_paths)} donor rig files in {rig_dir} ...")
+        for i, path in enumerate(rig_paths, 1):
             basename = os.path.basename(path)
+            if self.verbose and (i % 50 == 0 or i == len(rig_paths)):
+                self._log(f"  ...{i}/{len(rig_paths)} rig files scanned")
             if basename in self.EXCLUDED_TEMPLATE_FILES:
                 continue
             try:
@@ -194,10 +228,72 @@ class RigBuilder:
         if not templates:
             raise RigBuilderError("No usable rig templates found in rig directory.")
 
+        self._log(f"Found {len(templates)} block templates across donor rigs.")
+
+        # The 270 factory rigs only exercise ~50 of the device's block types, so
+        # blocks that never happen to appear in a saved patch (Gate, IR, AIR
+        # Delay, ...) have no structural donor above. Fill those gaps with the
+        # real per-block dumps captured from the device in Blocks/.
+        block_library = self._scan_block_library(self.blocks_dir)
+        filled = 0
+        for name, node in block_library.items():
+            if name not in templates:
+                templates[name] = self._apply_block_envelope(node)
+                filled += 1
+        if filled:
+            self._log(f"Filled {filled} block type(s) missing from donor rigs using Blocks/ dumps.")
+
         return {
             "templates": templates,
             "slot_counts": {k: dict(v) for k, v in slot_counts.items()},
         }
+
+    def _scan_block_library(self, blocks_dir: str) -> Dict[str, Dict[str, Any]]:
+        """
+        Loads raw per-block dumps captured from the device (Blocks/<TYPE>/*.block).
+        Each file is keyed by the block's canonical display name in content.data;
+        only one file per block type is needed since we just need the parameter
+        structure (child names/types) - actual values get overwritten by callers.
+        """
+        library: Dict[str, Dict[str, Any]] = {}
+        if not os.path.isdir(blocks_dir):
+            return library
+
+        self._log(f"Scanning block dumps in {blocks_dir} ...")
+        for entry in sorted(os.listdir(blocks_dir)):
+            block_dir = os.path.join(blocks_dir, entry)
+            if not os.path.isdir(block_dir):
+                continue
+            files = sorted(glob.glob(os.path.join(block_dir, "*.block")))
+            if not files:
+                continue
+            try:
+                with open(files[0], "r", encoding="utf-8") as f:
+                    outer = json.load(f)
+                content = json.loads(outer["content"])
+                data = content.get("data", {})
+            except Exception:
+                continue
+            for display_name, node in data.items():
+                if display_name not in library and isinstance(node, dict):
+                    library[display_name] = copy.deepcopy(node)
+
+        return library
+
+    def _apply_block_envelope(self, node: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        A raw .block dump only has tweakable params, but a .rig chain slot also
+        carries PresetName/On/Colour wrapper fields. Add whichever are missing.
+        """
+        node = copy.deepcopy(node)
+        children = node.setdefault("children", {})
+        childorder = node.setdefault("childorder", [])
+        for field, default in self.BLOCK_ENVELOPE_DEFAULTS.items():
+            if field not in children:
+                children[field] = copy.deepcopy(default)
+            if field not in childorder:
+                childorder.append(field)
+        return node
 
     def _build_base_templates(self, donor_children: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
         base = {}
@@ -427,8 +523,21 @@ class RigBuilder:
             raise RigBuilderError(f"Unknown block template: {display_name}")
         return self._deepcopy(template)
 
+    def _canonical_param_name(self, requested_name: str, node: Optional[Dict[str, Any]] = None) -> str:
+        if node is not None and requested_name in node.get("children", {}):
+            return requested_name
+        mapped = self.USER_PARAM_ALIASES.get(requested_name)
+        if mapped:
+            return mapped
+        lower = requested_name.lower()
+        for alias, canonical in self.USER_PARAM_ALIASES.items():
+            if alias.lower() == lower:
+                return canonical
+        return requested_name
+
     def _resolve_child_name(self, node: Dict[str, Any], requested_name: str) -> Optional[str]:
         children = node.setdefault("children", {})
+        requested_name = self._canonical_param_name(requested_name, node)
         if requested_name in children:
             return requested_name
 
@@ -519,7 +628,8 @@ class RigBuilder:
         if not allowed_pdf:
             allowed = set(node.get("children", {}).keys()) - self.NON_TWEAKABLE_CHILDREN
 
-        check_keys = [k for k in params.keys() if k not in self.NON_TWEAKABLE_CHILDREN]
+        normalized_params = {self._canonical_param_name(k, node): v for k, v in params.items()}
+        check_keys = [k for k in normalized_params.keys() if k not in self.NON_TWEAKABLE_CHILDREN]
         invalid = [k for k in check_keys if k not in allowed and self._resolve_child_name(node, k) not in allowed]
         if invalid:
             raise RigBuilderError(
@@ -533,7 +643,8 @@ class RigBuilder:
             raise RigBuilderError(f"Unknown {kind} model in PDF library: {model_name}")
         allowed_pdf = set(LIBRARY.model_params(canonical))
         allowed = self._expand_param_ids(allowed_pdf, node) - self.NON_TWEAKABLE_CHILDREN
-        check_keys = [k for k in params.keys() if k not in self.NON_TWEAKABLE_CHILDREN]
+        normalized_params = {self._canonical_param_name(k, node): v for k, v in params.items()}
+        check_keys = [k for k in normalized_params.keys() if k not in self.NON_TWEAKABLE_CHILDREN]
         invalid = [k for k in check_keys if k not in allowed and self._resolve_child_name(node, k) not in allowed]
         if invalid:
             raise RigBuilderError(
@@ -543,7 +654,7 @@ class RigBuilder:
 
     def _apply_params(self, node: Dict[str, Any], params: Dict[str, Any]):
         for raw_key, value in params.items():
-            self._set_child_value(node, raw_key, value)
+            self._set_child_value(node, self._canonical_param_name(raw_key, node), value)
 
     def _section_for_block(self, display_name: str) -> str:
         if display_name in self.BLOCK_SECTION_HINTS:
@@ -597,6 +708,7 @@ class RigBuilder:
         if slot < 1 or slot > 11:
             raise RigBuilderError("Slot must be between 1 and 11")
 
+        self._log(f"  Slot {slot}: {display_name}" + (f" ({preset_name})" if preset_name else ""))
         node = self._instantiate_template(display_name)
         if "On" in node.get("children", {}):
             node["children"]["On"]["state"] = enabled
@@ -635,15 +747,21 @@ class RigBuilder:
         preset_name: Optional[str] = None,
         section: Optional[str] = None,
         slot: Optional[int] = None,
+        **kwargs: Any,
     ):
         canonical_block = self._canonical_pdf_block_name(display_name) or display_name
         chosen_section = section or self._section_for_block(canonical_block)
         chosen_slot = slot if slot is not None else self._find_open_slot(chosen_section)
+
+        combined_params = dict(kwargs)
+        if params:
+            combined_params.update(params)
+
         return self._put_block(
             chosen_slot,
             canonical_block,
             enabled=enabled,
-            params=params,
+            params=combined_params or None,
             preset_name=preset_name,
             validate_kind="effect",
         )
@@ -667,6 +785,12 @@ class RigBuilder:
         return self.add_block(display_name, section="post", **kwargs)
 
     def add_delay(self, display_name: str = "AIR Delay", **kwargs):
+        params = kwargs.pop("params", None) or {}
+        delay_time = kwargs.pop("time", None)
+        if delay_time is not None:
+            params["Delay"] = delay_time
+        if params:
+            kwargs["params"] = params
         return self.add_block(display_name, section="post", **kwargs)
 
     def add_reverb(self, display_name: str = "AIR Reverb", **kwargs):
@@ -681,12 +805,18 @@ class RigBuilder:
         display_name: str = "Amp",
         preset_name: Optional[str] = None,
         model_type: Optional[str] = None,
+        model: Optional[str] = None,
         enabled: bool = True,
         params: Optional[Dict[str, Any]] = None,
         slot: Optional[int] = None,
         mirror_preset_to_secondary: bool = True,
         mirror_type_to_secondary: bool = True,
+        **kwargs: Any,
     ):
+        model_type = model_type or model
+        combined_params = dict(kwargs)
+        if params:
+            combined_params.update(params)
         if not model_type and not preset_name:
             raise RigBuilderError("add_amp requires model_type or preset_name")
 
@@ -705,8 +835,8 @@ class RigBuilder:
             node_params["PresetName2"] = final_preset
         if mirror_type_to_secondary and self._resolve_child_name(node, "Type2"):
             node_params["Type2"] = final_type
-        if params:
-            node_params.update(params)
+        if combined_params:
+            node_params.update(combined_params)
 
         chosen_slot = slot if slot is not None else self._find_open_slot("amp")
         return self._put_block(
@@ -840,6 +970,7 @@ class RigBuilder:
         }
 
     def export(self, out_path: str):
+        self._log(f"Building patch ({len(self._slots)} block(s) in chain) ...")
         outer = self._deepcopy(self.donor_outer)
         content = self._deepcopy(self.donor_content)
 
@@ -853,6 +984,7 @@ class RigBuilder:
 
         with open(out_path, "w", encoding="utf-8") as f:
             json.dump(outer, f, indent=2)
+        self._log(f"Exported rig -> {out_path}")
 
     def debug_summary(self) -> Dict[str, Any]:
         return {

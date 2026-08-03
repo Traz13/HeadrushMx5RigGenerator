@@ -8,7 +8,7 @@ class RigBuilder:
     Builds a HeadRush MX5 .rig file by starting from a known-good template rig.
 
     Usage:
-        builder = RigBuilder("POLYPHIA.rig")
+        builder = RigBuilder("084 JUMP SWING.rig")
         builder.set_meta(name="My Rig", author="Matt", color=9, tempo=120)
 
         builder.set_block_enabled("Amp", True)

@@ -17,6 +17,7 @@ class RigAIAgentConfig:
     default_author: str = "Matt"
     default_color: int = 0
     default_tempo: float = 120.0
+    verbose: bool = False
 
 
 class RigAIAgent:
@@ -32,6 +33,10 @@ class RigAIAgent:
     def __init__(self, config: RigAIAgentConfig):
         self.config = config
         self.library = LIBRARY
+
+    def _log(self, message: str):
+        if self.config.verbose:
+            print(message, flush=True)
 
     # ------------------------------------------------------------------
     # Library helpers
@@ -380,9 +385,16 @@ Return JSON only.
         if not isinstance(spec.get("chain"), list):
             raise RigAIAgentError("Spec 'chain' must be a list.")
 
+        chain = spec["chain"]
+        self._log(f"Validating {len(chain)} chain entr{'y' if len(chain) == 1 else 'ies'} ...")
         for i, block in enumerate(spec["chain"]):
             if not isinstance(block, dict):
                 raise RigAIAgentError(f"Chain entry {i} must be an object.")
+
+            self._log(
+                f"  [{i + 1}/{len(chain)}] validating {block.get('kind')}: "
+                f"{block.get('display_name') or block.get('model_type') or block.get('cab_type') or block.get('ir_value')}"
+            )
 
             params = self._params_array_to_dict(block.get("params", []))
             block["params"] = params
@@ -449,15 +461,14 @@ Return JSON only.
     # ------------------------------------------------------------------
 
     def compile_spec(self, spec: Dict[str, Any], out_path: str) -> str:
-        #print("BLOCK:", kind, block.get("display_name") or block.get("model_type"))
-        #print("PARAMS:", params)
-
         spec = self.normalize_spec(spec)
         self.validate_spec(spec)
 
+        self._log("Initializing RigBuilder from donor rigs ...")
         builder = RigBuilder(
             rig_dir=self.config.rig_dir,
             layout_mode=spec.get("layout_mode", self.config.layout_mode),
+            verbose=self.config.verbose,
         )
 
         meta = spec["meta"]
@@ -470,6 +481,7 @@ Return JSON only.
 
         builder.clear_chain()
 
+        self._log(f"Compiling {len(spec['chain'])} block(s) into chain ...")
         for block in spec["chain"]:
             kind = block.get("kind")
 
@@ -580,6 +592,7 @@ Return JSON only.
     # ------------------------------------------------------------------
 
     def plan_from_llm_json(self, llm_json_text: str) -> Dict[str, Any]:
+        self._log(f"Parsing LLM response ({len(llm_json_text)} chars) ...")
         try:
             spec = json.loads(llm_json_text)
         except json.JSONDecodeError as e:

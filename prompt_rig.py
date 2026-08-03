@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import time
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -18,8 +19,8 @@ load_dotenv(env_path)
 # ---------------------------------------------------------
 
 def build_llm_context(agent, user_prompt: str) -> Dict[str, Any]:
+    print("Building LLM context from HeadRush library ...", flush=True)
     headrush = get_library()
-    lower_prompt = user_prompt.lower()
 
     common_blocks = [
         "DynIII Comp",
@@ -47,14 +48,7 @@ def build_llm_context(agent, user_prompt: str) -> Dict[str, Any]:
         "AIR Reverb": ["Mix", "Mode", "Size", "Time"]
     }
 
-    suggested_terms: List[str] = []
-
-    if "korn" in lower_prompt or "nu metal" in lower_prompt:
-        suggested_terms += ["m-2", "lead", "mesa", "rect", "cab", "ir"]
-    elif "polyphia" in lower_prompt or "clean" in lower_prompt:
-        suggested_terms += ["clean", "chorus", "delay", "comp"]
-    else:
-        suggested_terms += ["lead", "clean", "delay", "reverb"]
+    suggested_terms: List[str] = ["lead", "clean", "delay", "reverb"]
 
     suggestions = []
 
@@ -116,6 +110,8 @@ def build_llm_context(agent, user_prompt: str) -> Dict[str, Any]:
         ]
     }
 
+    print(f"LLM context built ({len(suggestions)} suggested names, {len(headrush.get('categories', []))} categories).", flush=True)
+
     return {
         "rig_rules": {
             "layout": "single linear chain",
@@ -164,10 +160,12 @@ def call_llm_for_rig_spec(prompt: str, agent, model_name: str = "gpt-5") -> str:
 
     client = OpenAI(api_key=api_key)
 
+    print("Loading HeadRush effects library ...", flush=True)
     full_library = get_library()
 
     system_prompt = agent.system_prompt()
 
+    print("Building prompt for LLM ...", flush=True)
     user_prompt = (
         agent.build_user_prompt(prompt)
         + "\n\nSTRICT OUTPUT RULES:\n"
@@ -266,6 +264,13 @@ def call_llm_for_rig_spec(prompt: str, agent, model_name: str = "gpt-5") -> str:
         "required": ["meta", "layout_mode", "chain"]
     }
 
+    prompt_chars = len(system_prompt) + len(user_prompt)
+    print(
+        f"Calling OpenAI (model={model_name}, ~{prompt_chars:,} prompt chars) - "
+        f"this can take a while for large prompts ...",
+        flush=True,
+    )
+    start = time.time()
     response = client.responses.create(
         model=model_name,
         input=[
@@ -281,6 +286,8 @@ def call_llm_for_rig_spec(prompt: str, agent, model_name: str = "gpt-5") -> str:
             }
         },
     )
+    elapsed = time.time() - start
+    print(f"Received response in {elapsed:.1f}s.", flush=True)
 
     raw = response.output_text
     json.loads(raw)
@@ -296,17 +303,22 @@ def create_rig_from_prompt(
     output_dir: str,
     model_name: str = "gpt-5",
     dump_spec: bool = True,
+    verbose: bool = True,
 ) -> Dict[str, Any]:
 
+    print("[1/4] Initializing agent ...", flush=True)
     agent = RigAIAgent(
         RigAIAgentConfig(
             rig_dir=rig_dir,
-            layout_mode="compact"
+            layout_mode="compact",
+            verbose=verbose,
         )
     )
 
+    print("[2/4] Requesting rig spec from LLM ...", flush=True)
     llm_json = call_llm_for_rig_spec(prompt, agent, model_name)
 
+    print("[3/4] Parsing and validating LLM response ...", flush=True)
     spec = agent.plan_from_llm_json(llm_json)
 
     rig_name = spec.get("meta", {}).get("name", "AI_RIG")
@@ -316,11 +328,13 @@ def create_rig_from_prompt(
     output_path = str(Path(output_dir) / f"{safe_name}.rig")
     spec_path = str(Path(output_dir) / f"{safe_name}.spec.json")
 
+    print(f"[4/4] Compiling rig -> {output_path} ...", flush=True)
     agent.compile_spec(spec, output_path)
 
     if dump_spec:
         with open(spec_path, "w") as f:
             json.dump(spec, f, indent=2)
+        print(f"Spec written -> {spec_path}", flush=True)
 
     return {
         "rig_path": output_path,
@@ -348,6 +362,8 @@ def main():
 
     parser.add_argument("--no-spec", action="store_true")
 
+    parser.add_argument("--quiet", action="store_true", help="Suppress step-by-step progress output")
+
     args = parser.parse_args()
 
     Path(args.output_dir).mkdir(parents=True, exist_ok=True)
@@ -357,7 +373,8 @@ def main():
         rig_dir=args.rig_dir,
         output_dir=args.output_dir,
         model_name=args.model,
-        dump_spec=not args.no_spec
+        dump_spec=not args.no_spec,
+        verbose=not args.quiet,
     )
 
     print("Rig created")
