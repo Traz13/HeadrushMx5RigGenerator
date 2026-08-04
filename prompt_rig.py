@@ -362,7 +362,7 @@ def main():
 
     parser.add_argument("--output-dir", default="./OutRigs", help="Directory for generated output (default: ./OutRigs)")
 
-    parser.add_argument("--model", default="gpt-5")
+    parser.add_argument("--model", default="gpt-5-mini")
 
     parser.add_argument("--no-spec", action="store_true")
 
