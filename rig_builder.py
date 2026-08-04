@@ -523,7 +523,18 @@ class RigBuilder:
             raise RigBuilderError(f"Unknown block template: {display_name}")
         return self._deepcopy(template)
 
-    def _canonical_param_name(self, requested_name: str, node: Optional[Dict[str, Any]] = None) -> str:
+    def _canonical_param_name(
+        self,
+        requested_name: str,
+        node: Optional[Dict[str, Any]] = None,
+        allowed: Optional[Set[str]] = None,
+    ) -> str:
+        # A name that's already a real, PDF-declared parameter for this block
+        # must never be rewritten - the structural template a block borrows
+        # (see _resolve_template_name) may not literally have that field even
+        # though it's a legitimate parameter for the block being built.
+        if allowed is not None and requested_name in allowed:
+            return requested_name
         if node is not None and requested_name in node.get("children", {}):
             return requested_name
         mapped = self.USER_PARAM_ALIASES.get(requested_name)
@@ -535,9 +546,11 @@ class RigBuilder:
                 return canonical
         return requested_name
 
-    def _resolve_child_name(self, node: Dict[str, Any], requested_name: str) -> Optional[str]:
+    def _resolve_child_name(
+        self, node: Dict[str, Any], requested_name: str, allowed: Optional[Set[str]] = None
+    ) -> Optional[str]:
         children = node.setdefault("children", {})
-        requested_name = self._canonical_param_name(requested_name, node)
+        requested_name = self._canonical_param_name(requested_name, node, allowed)
         if requested_name in children:
             return requested_name
 
@@ -619,42 +632,55 @@ class RigBuilder:
         if resolved_name not in childorder:
             childorder.append(resolved_name)
 
-    def _validate_effect_params(self, display_name: str, node: Dict[str, Any], params: Dict[str, Any]):
-        if not params:
-            return
+    def _validate_effect_params(
+        self, display_name: str, node: Dict[str, Any], params: Dict[str, Any]
+    ) -> Set[str]:
         canonical_block = self._canonical_pdf_block_name(display_name) or display_name
         allowed_pdf = self._block_param_ids_from_pdf(canonical_block)
         allowed = self._expand_param_ids(allowed_pdf, node) - self.NON_TWEAKABLE_CHILDREN
         if not allowed_pdf:
             allowed = set(node.get("children", {}).keys()) - self.NON_TWEAKABLE_CHILDREN
 
-        normalized_params = {self._canonical_param_name(k, node): v for k, v in params.items()}
+        if not params:
+            return allowed
+
+        normalized_params = {self._canonical_param_name(k, node, allowed): v for k, v in params.items()}
         check_keys = [k for k in normalized_params.keys() if k not in self.NON_TWEAKABLE_CHILDREN]
-        invalid = [k for k in check_keys if k not in allowed and self._resolve_child_name(node, k) not in allowed]
+        invalid = [
+            k for k in check_keys
+            if k not in allowed and self._resolve_child_name(node, k, allowed) not in allowed
+        ]
         if invalid:
             raise RigBuilderError(
                 f"Invalid parameter(s) for block '{canonical_block}': {invalid}. "
                 f"Allowed params: {sorted(allowed)}"
             )
+        return allowed
 
-    def _validate_model_params(self, model_name: str, node: Dict[str, Any], params: Dict[str, Any], kind: str):
+    def _validate_model_params(
+        self, model_name: str, node: Dict[str, Any], params: Dict[str, Any], kind: str
+    ) -> Set[str]:
         canonical = self._canonical_pdf_model_name(model_name)
         if canonical is None:
             raise RigBuilderError(f"Unknown {kind} model in PDF library: {model_name}")
         allowed_pdf = set(LIBRARY.model_params(canonical))
         allowed = self._expand_param_ids(allowed_pdf, node) - self.NON_TWEAKABLE_CHILDREN
-        normalized_params = {self._canonical_param_name(k, node): v for k, v in params.items()}
+        normalized_params = {self._canonical_param_name(k, node, allowed): v for k, v in params.items()}
         check_keys = [k for k in normalized_params.keys() if k not in self.NON_TWEAKABLE_CHILDREN]
-        invalid = [k for k in check_keys if k not in allowed and self._resolve_child_name(node, k) not in allowed]
+        invalid = [
+            k for k in check_keys
+            if k not in allowed and self._resolve_child_name(node, k, allowed) not in allowed
+        ]
         if invalid:
             raise RigBuilderError(
                 f"Invalid parameter(s) for {kind} model '{canonical}': {invalid}. "
                 f"Allowed params: {sorted(allowed)}"
             )
+        return allowed
 
-    def _apply_params(self, node: Dict[str, Any], params: Dict[str, Any]):
+    def _apply_params(self, node: Dict[str, Any], params: Dict[str, Any], allowed: Optional[Set[str]] = None):
         for raw_key, value in params.items():
-            self._set_child_value(node, self._canonical_param_name(raw_key, node), value)
+            self._set_child_value(node, self._canonical_param_name(raw_key, node, allowed), value)
 
     def _section_for_block(self, display_name: str) -> str:
         if display_name in self.BLOCK_SECTION_HINTS:
@@ -724,15 +750,16 @@ class RigBuilder:
                     pass
 
         params = params or {}
+        allowed: Optional[Set[str]] = None
         if validate_kind == "effect":
-            self._validate_effect_params(display_name, node, params)
+            allowed = self._validate_effect_params(display_name, node, params)
         elif validate_kind in {"amp", "cab", "ir"}:
             if not model_name:
                 raise RigBuilderError(f"model_name is required for validate_kind='{validate_kind}'")
-            self._validate_model_params(model_name, node, params, validate_kind)
+            allowed = self._validate_model_params(model_name, node, params, validate_kind)
 
         if params:
-            self._apply_params(node, params)
+            self._apply_params(node, params, allowed)
         self._slots[slot] = (display_name, node)
         return self
 

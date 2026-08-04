@@ -106,3 +106,35 @@ class HeadrushLibrary:
         return sorted(self._model_index.keys())
 
 LIBRARY = HeadrushLibrary()
+
+
+@lru_cache(maxsize=1)
+def get_prompt_library() -> Dict[str, Any]:
+    """
+    Trimmed view of the library for LLM prompts. Drops metadata that's never
+    used to pick or validate a name (title/subtitle/stats/*_count) but keeps
+    every category/block/model name and every parameter's id + display label
+    intact, so nothing the model might need to reference is hidden.
+    """
+    data = get_library()
+    return {
+        "categories": [
+            {
+                "name": category["name"],
+                "blocks": [
+                    {
+                        "name": block["name"],
+                        "models": [
+                            {
+                                "name": model["name"],
+                                "parameters": model["parameters"],
+                            }
+                            for model in block["models"]
+                        ],
+                    }
+                    for block in category["blocks"]
+                ],
+            }
+            for category in data["categories"]
+        ]
+    }

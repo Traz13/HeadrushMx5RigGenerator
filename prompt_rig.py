@@ -9,7 +9,7 @@ from openai import OpenAI
 from dotenv import load_dotenv
 
 from rig_ai_agent import RigAIAgent, RigAIAgentConfig
-from headrush_effects_library_embedded import LIBRARY, get_library
+from headrush_effects_library_embedded import LIBRARY, get_library, get_prompt_library
 
 env_path = Path(__file__).resolve().parent / ".env"
 load_dotenv(env_path)
@@ -161,14 +161,17 @@ def call_llm_for_rig_spec(prompt: str, agent, model_name: str = "gpt-5") -> str:
     client = OpenAI(api_key=api_key)
 
     print("Loading HeadRush effects library ...", flush=True)
-    full_library = get_library()
+    prompt_library = get_prompt_library()
 
     system_prompt = agent.system_prompt()
 
     print("Building prompt for LLM ...", flush=True)
-    user_prompt = (
-        agent.build_user_prompt(prompt)
-        + "\n\nSTRICT OUTPUT RULES:\n"
+    # Static content (rules + full library) comes first and the variable user
+    # request comes last, so repeated calls share one long, identical prefix -
+    # that's what lets OpenAI's prompt caching apply to the ~99% of this
+    # message that never changes between requests.
+    static_block = (
+        "STRICT OUTPUT RULES:\n"
         + "- Use only exact names from the provided HeadRush library JSON.\n"
         + "- Do not invent parameter names.\n"
         + "- Do not invent aliases.\n"
@@ -181,10 +184,11 @@ def call_llm_for_rig_spec(prompt: str, agent, model_name: str = "gpt-5") -> str:
         + '- For IR blocks, store the IR name in "ir_value".\n'
         + '- For cab blocks, store the cab name in "cab_type".\n'
         + '- For amp blocks, store the model in "model_type".\n'
-        + '- Use "display_name" for effect blocks.\n'
+        + '- Use "display_name" for effect blocks.\n\n'
         + "Full HeadRush library JSON:\n"
-        + json.dumps(full_library)
+        + json.dumps(prompt_library)
     )
+    user_prompt = static_block + "\n\n" + agent.build_user_prompt(prompt)
 
     rig_spec_schema = {
         "type": "object",

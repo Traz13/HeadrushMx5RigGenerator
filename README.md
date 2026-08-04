@@ -87,25 +87,32 @@ PDF-derived catalog of every HeadRush block/model/parameter
 `call_llm_for_rig_spec()` in [prompt_rig.py](prompt_rig.py):
 
 1. Reads `OPENAI_API_KEY` (loaded from `.env` via `python-dotenv` at import time).
-2. Loads the full embedded library (`get_library()` — 20 categories, ~86 block
-   types, every model and parameter — roughly 550 KB of JSON, cached after the
-   first call).
+2. Loads `get_prompt_library()` — a trimmed view of the embedded library
+   (20 categories, ~86 block types, every model and every parameter's `id` +
+   `display` label) with only unused metadata (`title`/`subtitle`/top-level
+   `stats`/the `*_count` fields) stripped out. Every name the model might need to
+   reference is still present; local validation still uses the full, untrimmed
+   `get_library()`/`LIBRARY` separately. Cached after the first call.
 3. Builds the **system prompt** (`agent.system_prompt()`): hard rules telling the
    model to output a normalized JSON *rig spec* (not raw `.rig` structure), use only
    exact names from the supplied library, keep to a single linear chain, and prefer
    conservative/playable parameter values.
-4. Builds the **user prompt**: the user's request plus strict output rules, with the
-   *entire* library JSON appended so the model has the full valid vocabulary of
-   block/model/preset/parameter names to draw from.
+4. Builds the **user prompt** as *static content first, variable request last*: the
+   strict output rules and the full trimmed library JSON come first, and the user's
+   actual request is appended at the very end. This ordering matters — every call
+   shares an identical, very long prefix, which is what lets OpenAI's automatic
+   prompt caching apply to the ~99% of the message that never changes between runs.
+   Putting the variable text first (the old behavior) would break that prefix match
+   on every single call.
 5. Sends both to `client.responses.create()` with a strict JSON Schema
    (`rig_spec_schema`) describing the expected shape — `meta` (name/author/color/tempo),
    `layout_mode`, and a `chain` array of blocks with `kind`, `display_name`,
    `preset_name`, `model_type`, `cab_type`, `ir_value`, `section`, and `params`.
 
-This network call is the slow part of the whole pipeline — the prompt is large
-(full library + schema), so a single request can take a while. With progress output
-on, the prompt size and elapsed time are printed around this call so it's clear the
-process is working, not stuck.
+This network call is still the slow part of the whole pipeline — the prompt is
+large, so a single request can take a while, especially on the first call before
+any caching benefit kicks in. With progress output on, the prompt size and elapsed
+time are printed around this call so it's clear the process is working, not stuck.
 
 6. The raw JSON text response is sanity-parsed and returned.
 

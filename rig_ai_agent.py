@@ -53,18 +53,30 @@ class RigAIAgent:
 
             for block in category.get("blocks", []):
                 block_name = block.get("name")
+                block_models = block.get("models", [])
+
+                # Union of every model's real parameter ids, so a lookup by
+                # block name alone (the common case - kind/display_name specs
+                # don't pick a specific preset) has something real to
+                # validate against instead of an empty placeholder.
+                block_param_ids = sorted({
+                    p.get("id")
+                    for model in block_models
+                    for p in model.get("parameters", [])
+                    if p.get("id")
+                })
 
                 yield {
                     "kind": "block",
                     "category": category_name,
                     "block": block_name,
                     "model": None,
-                    "parameters": [],
+                    "parameters": block_param_ids,
                 }
 
-                for model in block.get("models", []):
+                for model in block_models:
                     model_name = model.get("name")
-                    params = [p.get("name") for p in model.get("parameters", []) if p.get("name")]
+                    params = [p.get("id") for p in model.get("parameters", []) if p.get("id")]
 
                     yield {
                         "kind": "model",
@@ -261,6 +273,26 @@ Return JSON only.
 
         return spec
         
+    def _param_is_native(self, lookup_name: str, param_id: str) -> bool:
+        """
+        True if param_id is a real, PDF-declared parameter of the block/model
+        named lookup_name. Used to stop the aliasing below from renaming a
+        parameter that's already valid and semantically distinct for this
+        specific block - e.g. Budda Comp has both a real "Gain" and a real
+        "Level" that control different things, so "Level" must not be folded
+        into "Gain" just because most other compressors only have "Gain".
+        """
+        if not lookup_name:
+            return False
+        model = LIBRARY.find_model(lookup_name)
+        if model:
+            return param_id in {p.id for p in model.parameters}
+        for match in LIBRARY.find_blocks(lookup_name):
+            for candidate_model in match["block"]["models"]:
+                if param_id in {p["id"] for p in candidate_model["parameters"]}:
+                    return True
+        return False
+
     def normalize_block_params(self, block: Dict[str, Any]) -> Dict[str, Any]:
         """
         Normalize common AI/user parameter names into HeadRush names.
@@ -268,14 +300,20 @@ Return JSON only.
         """
         kind = block.get("kind")
         display_name = (block.get("display_name") or "").strip()
+        lookup_name = (block.get("model_type") or "").strip() or display_name
 
         params = block.get("params", {}) or {}
         if not isinstance(params, dict):
             params = self._params_array_to_dict(params)
 
         def move(old_key: str, new_key: str):
-            if old_key in params and new_key not in params:
-                params[new_key] = params.pop(old_key)
+            if old_key not in params or new_key in params:
+                return
+            if self._param_is_native(lookup_name, old_key):
+                # old_key is already a real, distinct parameter for this
+                # specific block/model - don't fold it into new_key.
+                return
+            params[new_key] = params.pop(old_key)
 
         # Generic aliases
         move("Mid", "Middle")
@@ -447,22 +485,28 @@ Return JSON only.
                 # let RigBuilder v6.2 do hybrid resolution.
                 try:
                     result = self.validate_entry_params(display_name, params)
+                except RigAIAgentError:
+                    result = None
+
+                if result is not None:
                     invalid = result.get("invalid_params", [])
                     if invalid:
                         raise RigAIAgentError(
                             f"Effect '{display_name}' has invalid params: {invalid}. "
                             f"Valid params: {result.get('valid_params', [])}"
                         )
-                except RigAIAgentError:
-                    pass
 
     # ------------------------------------------------------------------
     # Compiler
     # ------------------------------------------------------------------
 
     def compile_spec(self, spec: Dict[str, Any], out_path: str) -> str:
+        # spec is expected to already be validated (plan_from_llm_json does
+        # this). Re-running validate_spec here would just repeat the same
+        # per-entry library scan a second time for no behavioral difference -
+        # the per-block loop below still normalizes each entry independently,
+        # and RigBuilder does its own strict validation regardless.
         spec = self.normalize_spec(spec)
-        self.validate_spec(spec)
 
         self._log("Initializing RigBuilder from donor rigs ...")
         builder = RigBuilder(
