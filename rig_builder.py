@@ -777,8 +777,16 @@ class RigBuilder:
         **kwargs: Any,
     ):
         canonical_block = self._canonical_pdf_block_name(display_name) or display_name
-        chosen_section = section or self._section_for_block(canonical_block)
-        chosen_slot = slot if slot is not None else self._find_open_slot(chosen_section)
+        if slot is not None:
+            chosen_slot = slot
+        elif self.layout_mode == "compact":
+            # compact mode's _find_open_slot ignores section entirely, so skip
+            # resolving one and avoid failing on blocks with no known section
+            # (e.g. gap-filled block types that never appear in a donor rig).
+            chosen_slot = self._find_open_slot("pre")
+        else:
+            chosen_section = section or self._section_for_block(canonical_block)
+            chosen_slot = self._find_open_slot(chosen_section)
 
         combined_params = dict(kwargs)
         if params:
