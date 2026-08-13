@@ -217,4 +217,10 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+# Electron desktop app (desktop/)
+desktop/node_modules/
+desktop/out/
+desktop/.vite/
+desktop/dist/
+
 .vscode/
