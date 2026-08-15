@@ -3,127 +3,16 @@ import json
 import os
 import time
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict
 
 from openai import OpenAI
 from dotenv import load_dotenv
 
 from rig_ai_agent import RigAIAgent, RigAIAgentConfig
-from headrush_effects_library_embedded import LIBRARY, get_library, get_prompt_library
+from headrush_effects_library_embedded import LIBRARY, get_prompt_library
 
 env_path = Path(__file__).resolve().parent / ".env"
 load_dotenv(env_path)
-
-# ---------------------------------------------------------
-# LLM Context Builder
-# ---------------------------------------------------------
-
-def build_llm_context(agent, user_prompt: str) -> Dict[str, Any]:
-    print("Building LLM context from HeadRush library ...", flush=True)
-    headrush = get_library()
-
-    common_blocks = [
-        "DynIII Comp",
-        "Gray Comp",
-        "White Boost",
-        "Graphic EQ",
-        "Para EQ",
-        "AIR Delay",
-        "Dyn Delay",
-        "AIR Reverb",
-        "Eleven Reverb",
-        "Spring Reverb",
-        "Multi Chorus",
-        "Stereo Doubler",
-        "Volume",
-        "IR",
-        "Cab",
-        "Amp",
-    ]
-    
-    common_param_hints = {
-        "DynIII Comp": ["Threshold", "Attack", "Release", "Ratio", "Knee", "Gain"],
-        "White Boost": ["Gain", "Treble", "Bass", "Volume"],
-        "AIR Delay": ["Delay", "Feedback", "Mix"],
-        "AIR Reverb": ["Mix", "Mode", "Size", "Time"]
-    }
-
-    suggested_terms: List[str] = ["lead", "clean", "delay", "reverb"]
-
-    suggestions = []
-
-    for term in suggested_terms:
-        suggestions.extend(agent.list_known_models(term)[:20])
-
-    suggestions = sorted(set(suggestions))[:80]
-
-    example_spec = {
-        "meta": {
-            "name": "Example Rig",
-            "author": agent.config.default_author,
-            "color": agent.config.default_color,
-            "tempo": agent.config.default_tempo
-        },
-        "layout_mode": "compact",
-        "chain": [
-            {
-                "kind": "comp",
-                "display_name": "DynIII Comp",
-                "preset_name": None,
-                "model_type": None,
-                "cab_type": None,
-                "ir_value": None,
-                "section": None,
-                "params": [
-                    {"name": "Threshold", "value": -30}
-                ]
-            },
-            {
-                "kind": "amp",
-                "display_name": None,
-                "preset_name": "+92 Treadplate Modern",
-                "model_type": "+92 Treadplate Modern",
-                "cab_type": None,
-                "ir_value": None,
-                "section": None,
-                "params": [
-                    {"name": "GainA", "value": 72},
-                    {"name": "Bass", "value": 58},
-                    {"name": "Middle", "value": 42},
-                    {"name": "Treble", "value": 61},
-                    {"name": "Presence", "value": 47},
-                    {"name": "Master", "value": 68}
-                ]
-            },
-            {
-                "kind": "delay",
-                "display_name": "AIR Delay",
-                "preset_name": "+DEFAULT MONO",
-                "model_type": None,
-                "cab_type": None,
-                "ir_value": None,
-                "section": None,
-                "params": [
-                    {"name": "Mix", "value": 22}
-                ]
-            }
-        ]
-    }
-
-    print(f"LLM context built ({len(suggestions)} suggested names, {len(headrush.get('categories', []))} categories).", flush=True)
-
-    return {
-        "rig_rules": {
-            "layout": "single linear chain",
-            "layout_mode": "compact"
-        },
-        #"common_effect_blocks": common_blocks,
-        #"common_param_hints": common_param_hints,
-        "blocks": headrush,
-        "suggested_library_names": suggestions,
-        "example_spec": example_spec
-    }
-
 
 # ---------------------------------------------------------
 # JSON extractor
