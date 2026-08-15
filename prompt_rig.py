@@ -59,22 +59,12 @@ def call_llm_for_rig_spec(prompt: str, agent, model_name: str = "gpt-5") -> str:
     # request comes last, so repeated calls share one long, identical prefix -
     # that's what lets OpenAI's prompt caching apply to the ~99% of this
     # message that never changes between requests.
+    # Rules text comes from agent.OUTPUT_RULES (see rig_ai_agent.py) rather
+    # than being retyped here, so this block can't drift out of sync with
+    # the system prompt's "Hard rules" the way the two used to.
     static_block = (
-        "STRICT OUTPUT RULES:\n"
-        + "- Use only exact names from the provided HeadRush library JSON.\n"
-        + "- Do not invent parameter names.\n"
-        + "- Do not invent aliases.\n"
-        + "- Represent params as an array of objects with this shape:\n"
-        + '  [{"name":"GainA","value":72},{"name":"Bass","value":58}]\n'
-        + "- If a parameter does not exist on a model, do not include it.\n"
-        + "- Return only a rig spec matching the schema.\n\n"
-        + '- "display_name" must be the exact block/model name from the library.\n'
-        + '- Do not use labels like "Default Gate" as display_name; use "Gate" and put any preset text in "preset_name".\n'
-        + '- For IR blocks, store the IR name in "ir_value".\n'
-        + '- For cab blocks, store the cab name in "cab_type".\n'
-        + '- For amp blocks, store the model in "model_type".\n'
-        + '- Use "display_name" for effect blocks.\n\n'
-        + "Full HeadRush library JSON:\n"
+        agent.rules_block("STRICT OUTPUT RULES:")
+        + "\n\nFull HeadRush library JSON:\n"
         + json.dumps(prompt_library)
     )
     user_prompt = static_block + "\n\n" + agent.build_user_prompt(prompt)

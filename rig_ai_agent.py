@@ -1,6 +1,6 @@
 import json
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 from rig_builder import RigBuilder
 from headrush_effects_library_embedded import LIBRARY, get_library
@@ -194,68 +194,105 @@ class RigAIAgent:
     # Prompt guidance
     # ------------------------------------------------------------------
 
+    # Single source of truth for every hard constraint told to the model.
+    # Three call sites need this text - the system prompt, prompt_rig.py's
+    # static_block (prepended to the user message, before the library JSON,
+    # for prompt-cache prefix reasons), and build_user_prompt()'s short
+    # reminder (after the library JSON, next to the actual request, so key
+    # constraints aren't diluted by ~130K tokens of library JSON sitting in
+    # between). They used to each hand-write their own paraphrase of these
+    # rules, which had already drifted into inconsistent wording across the
+    # three copies. Keyed so a caller can pull just a few rules (see
+    # build_user_prompt) without repeating the full list a third time.
+    OUTPUT_RULES: Dict[str, str] = {
+        "known_names": (
+            "Use only block names, model names, preset names, IR names, and "
+            "parameter names that exist in the provided HeadRush library JSON."
+        ),
+        "no_aliases": "Do not invent aliases.",
+        "no_invented_params": (
+            "Do not rename or invent parameter names; if a parameter is not "
+            "present on the chosen model, do not include it."
+        ),
+        "informal_mapping": (
+            "If a user uses informal tone language, map it to the closest "
+            "exact library entry and use that exact spelling."
+        ),
+        "params_shape": (
+            "Represent params as an array of objects: "
+            '[{"name":"GainA","value":72},{"name":"Bass","value":58}]'
+        ),
+        "single_chain": "Use a single linear chain.",
+        "compact_layout": "Prefer compact layout unless asked otherwise.",
+        "playable_values": "Prefer conservative, playable values.",
+        "json_only": "Output JSON only, matching the required schema.",
+        "display_name_canonical": (
+            '"display_name" must be the exact, canonical block/model name '
+            'from the library, such as "Gate" or "AIR Delay".'
+        ),
+        "no_preset_in_display_name": (
+            'Do not put preset-like names such as "Default Gate" into '
+            '"display_name"; use "Gate" and put preset text in "preset_name" only.'
+        ),
+        "ir_value_field": 'For IR blocks, put the IR name in "ir_value", not "display_name".',
+        "cab_type_field": 'For cab blocks, put the cab name in "cab_type", not "display_name".',
+        "model_type_field": 'For amp blocks, put the amp model in "model_type", not "display_name".',
+        "display_name_for_effects": (
+            'Use "display_name" for effect blocks like Gate, AIR Delay, or White Boost.'
+        ),
+    }
+
+    def rules_block(self, heading: Optional[str] = None, keys: Optional[Sequence[str]] = None) -> str:
+        """Render OUTPUT_RULES (or a subset, via `keys`) as a bulleted list,
+        in canonical order, optionally under `heading`."""
+        chosen = self.OUTPUT_RULES.values() if keys is None else (self.OUTPUT_RULES[k] for k in keys)
+        lines = [heading] if heading else []
+        lines.extend(f"- {rule}" for rule in chosen)
+        return "\n".join(lines)
+
     def system_prompt(self) -> str:
-        return """
-    You are an assistant that creates HeadRush MX5 rig plans.
+        intro = (
+            "You are an assistant that creates HeadRush MX5 rig plans.\n\n"
+            "You do NOT output .rig file structure directly.\n"
+            "You output a normalized JSON rig spec only."
+        )
 
-    You do NOT output .rig file structure directly.
-    You output a normalized JSON rig spec only.
-
-    Hard rules:
-    - Use only block names, model names, preset names, IR names, and parameter names that exist in the provided HeadRush library JSON.
-    - Do not invent aliases.
-    - Do not rename parameters.
-    - If a user uses informal tone language, map it to the closest exact library entry and use that exact spelling.
-    - If a parameter is not present on the chosen model, do not include it.
-    - Represent params as an array of objects:
-      [{"name":"GainA","value":72},{"name":"Bass","value":58}]
-    - Use a single linear chain.
-    - Prefer compact layout unless asked otherwise.
-    - Prefer conservative, playable values.
-    - Output JSON only.
-    - "display_name" must be the canonical block name from the library, such as "Gate" or "AIR Delay".
-    - Do not put preset-like names such as "Default Gate" into "display_name".
-    - For IR blocks, put the IR name in "ir_value", not "display_name".
-    - For cab blocks, put the cab name in "cab_type", not "display_name".
-    - For amp blocks, put the amp model in "model_type", not "display_name".
-    - Use "display_name" for effect blocks like Gate, AIR Delay, or White Boost.
-    - Put preset labels in "preset_name" only.
-
-    Output JSON with this shape:
+        shape = """Output JSON with this shape:
+{
+  "meta": {
+    "name": "...",
+    "author": "...",
+    "color": 0,
+    "tempo": 120
+  },
+  "layout_mode": "compact",
+  "chain": [
     {
-      "meta": {
-        "name": "...",
-        "author": "...",
-        "color": 0,
-        "tempo": 120
-      },
-      "layout_mode": "compact",
-      "chain": [
-        {
-          "kind": "comp|overdrive|amp|cab|ir|delay|reverb|eq|modulation|wah|filter|volume|block",
-          "display_name": "...",
-          "preset_name": "...",
-          "model_type": "...",
-          "cab_type": "...",
-          "ir_value": "...",
-          "params": [
-            {"name":"ParamName","value":123}
-          ]
-        }
+      "kind": "comp|overdrive|amp|cab|ir|delay|reverb|eq|modulation|wah|filter|volume|block",
+      "display_name": "...",
+      "preset_name": "...",
+      "model_type": "...",
+      "cab_type": "...",
+      "ir_value": "...",
+      "params": [
+        {"name":"ParamName","value":123}
       ]
     }
-    """.strip()
+  ]
+}"""
+
+        return f"{intro}\n\n{self.rules_block('Hard rules:')}\n\n{shape}"
 
     def build_user_prompt(self, user_request: str) -> str:
-        return f"""
-Create a HeadRush MX5 rig plan for this request:
+        # Short reinforcement of just the rules most likely to be forgotten
+        # after the model has read ~130K tokens of library JSON - pulled from
+        # the same OUTPUT_RULES as system_prompt(), not retyped.
+        reminder = self.rules_block(keys=["single_chain", "playable_values", "json_only"])
+        return f"""Create a HeadRush MX5 rig plan for this request:
 
 {user_request}
 
-Use a single linear chain.
-Prefer realistic, playable values.
-Return JSON only.
-""".strip()
+{reminder}""".strip()
 
     # ------------------------------------------------------------------
     # Spec normalization / validation
