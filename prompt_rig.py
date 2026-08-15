@@ -3,13 +3,13 @@ import json
 import os
 import time
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 from openai import OpenAI
 from dotenv import load_dotenv
 
 from rig_ai_agent import RigAIAgent, RigAIAgentConfig
-from headrush_effects_library_embedded import LIBRARY, get_prompt_library
+from rig_builder import RigBuilder
 
 env_path = Path(__file__).resolve().parent / ".env"
 load_dotenv(env_path)
@@ -36,121 +36,127 @@ def extract_json_object(text: str) -> str:
 
 
 # ---------------------------------------------------------
-# LLM Call
+# LLM Call - two passes: plan (which blocks/models) then fill (their params)
+#
+# The embedded library stores a parameter list per *model* (1,208 of them),
+# but every model within a block shares one identical parameter signature -
+# "model" only ever changes which names are available to pick, never the
+# parameter shape (verified across all 138 blocks). So a single call that
+# hands the model the full per-model library to plan AND fill from in one
+# shot is paying for ~131K tokens of which only a few hundred end up used.
+# Splitting into two calls means pass 1 only needs block/model *names*
+# (~6K tokens) to decide the chain, and pass 2 only needs the real
+# parameters for the handful of blocks pass 1 actually chose (a few KB).
 # ---------------------------------------------------------
-def call_llm_for_rig_spec(prompt: str, agent, model_name: str = "gpt-5") -> str:
-    #client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
-    api_key = os.getenv("OPENAI_API_KEY")
 
-    if not api_key:
-        raise RuntimeError(
-            f"OPENAI_API_KEY was not found."
-        )
+_CHAIN_KIND_ENUM = [
+    "comp", "overdrive", "amp", "cab", "ir", "delay", "reverb", "eq",
+    "modulation", "wah", "filter", "volume", "block",
+]
 
-    client = OpenAI(api_key=api_key)
-
-    print("Loading HeadRush effects library ...", flush=True)
-    prompt_library = get_prompt_library()
-
-    system_prompt = agent.system_prompt()
-
-    print("Building prompt for LLM ...", flush=True)
-    # Static content (rules + full library) comes first and the variable user
-    # request comes last, so repeated calls share one long, identical prefix -
-    # that's what lets OpenAI's prompt caching apply to the ~99% of this
-    # message that never changes between requests.
-    # Rules text comes from agent.OUTPUT_RULES (see rig_ai_agent.py) rather
-    # than being retyped here, so this block can't drift out of sync with
-    # the system prompt's "Hard rules" the way the two used to.
-    static_block = (
-        agent.rules_block("STRICT OUTPUT RULES:")
-        + "\n\nFull HeadRush library JSON:\n"
-        + json.dumps(prompt_library)
-    )
-    user_prompt = static_block + "\n\n" + agent.build_user_prompt(prompt)
-
-    rig_spec_schema = {
-        "type": "object",
-        "additionalProperties": False,
-        "properties": {
-            "meta": {
+PLAN_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": {
+        "meta": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "name": {"type": "string"},
+                "author": {"type": "string"},
+                "color": {"type": "integer"},
+                "tempo": {"type": "number"},
+            },
+            "required": ["name", "author", "color", "tempo"],
+        },
+        "layout_mode": {"type": "string", "enum": ["compact", "canonical"]},
+        "chain": {
+            "type": "array",
+            "items": {
                 "type": "object",
                 "additionalProperties": False,
                 "properties": {
-                    "name": {"type": "string"},
-                    "author": {"type": "string"},
-                    "color": {"type": "integer"},
-                    "tempo": {"type": "number"}
+                    "kind": {"type": "string", "enum": _CHAIN_KIND_ENUM},
+                    "display_name": {"type": ["string", "null"]},
+                    "preset_name": {"type": ["string", "null"]},
+                    "model_type": {"type": ["string", "null"]},
+                    "cab_type": {"type": ["string", "null"]},
+                    "ir_value": {"type": ["string", "null"]},
+                    "section": {"type": ["string", "null"]},
                 },
-                "required": ["name", "author", "color", "tempo"]
+                "required": [
+                    "kind", "display_name", "preset_name", "model_type",
+                    "cab_type", "ir_value", "section",
+                ],
             },
-            "layout_mode": {
-                "type": "string",
-                "enum": ["compact", "canonical"]
-            },
-            "chain": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "additionalProperties": False,
-                    "properties": {
-                        "kind": {
-                            "type": "string",
-                            "enum": [
-                                "comp",
-                                "overdrive",
-                                "amp",
-                                "cab",
-                                "ir",
-                                "delay",
-                                "reverb",
-                                "eq",
-                                "modulation",
-                                "wah",
-                                "filter",
-                                "volume",
-                                "block"
-                            ]
-                        },
-                        "display_name": {"type": ["string", "null"]},
-                        "preset_name": {"type": ["string", "null"]},
-                        "model_type": {"type": ["string", "null"]},
-                        "cab_type": {"type": ["string", "null"]},
-                        "ir_value": {"type": ["string", "null"]},
-                        "section": {"type": ["string", "null"]},
-                        "params": {
-                            "type": "array",
-                            "items": {
-                                "type": "object",
-                                "additionalProperties": False,
-                                "properties": {
-                                    "name": {"type": "string"},
-                                    "value": {"type": ["string", "number", "boolean", "null"]}
-                                },
-                                "required": ["name", "value"]
-                            }
-                        }
-                    },
-                    "required": [
-                        "kind",
-                        "display_name",
-                        "preset_name",
-                        "model_type",
-                        "cab_type",
-                        "ir_value",
-                        "section",
-                        "params"
-                    ]
-                }
-            }
         },
-        "required": ["meta", "layout_mode", "chain"]
-    }
+    },
+    "required": ["meta", "layout_mode", "chain"],
+}
+
+FILL_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": {
+        "chain": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "index": {"type": "integer"},
+                    "params": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": False,
+                            "properties": {
+                                "name": {"type": "string"},
+                                "value": {"type": ["string", "number", "boolean", "null"]},
+                            },
+                            "required": ["name", "value"],
+                        },
+                    },
+                },
+                "required": ["index", "params"],
+            },
+        },
+    },
+    "required": ["chain"],
+}
+
+
+def _openai_client() -> OpenAI:
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        raise RuntimeError("OPENAI_API_KEY was not found.")
+    return OpenAI(api_key=api_key)
+
+
+def call_llm_for_chain_plan(prompt: str, agent, model_name: str) -> Dict[str, Any]:
+    """Pass 1: decide which blocks/models go in the chain. No parameter
+    values yet - just identity, against the small block/model-name index
+    (see RigAIAgent.build_plan_library)."""
+    client = _openai_client()
+
+    print("Loading HeadRush plan index (block/model names only) ...", flush=True)
+    plan_library = agent.build_plan_library()
+
+    system_prompt = agent.plan_system_prompt()
+
+    # Static content (rules + plan index) first, variable user request last -
+    # same prompt-cache-friendly ordering as before, just over a much
+    # smaller static prefix now.
+    static_block = (
+        agent.rules_block("STRICT OUTPUT RULES:", keys=agent.PLAN_RULE_KEYS)
+        + "\n\nHeadRush block/model index (pass 1 of 2 - no parameters yet):\n"
+        + json.dumps(plan_library)
+    )
+    user_prompt = static_block + "\n\n" + agent.plan_user_prompt(prompt)
 
     prompt_chars = len(system_prompt) + len(user_prompt)
     print(
-        f"Calling OpenAI (model={model_name}, ~{prompt_chars:,} prompt chars) - "
-        f"this can take a while for large prompts ...",
+        f"Calling OpenAI for chain plan (model={model_name}, ~{prompt_chars:,} prompt chars) ...",
         flush=True,
     )
     start = time.time()
@@ -163,18 +169,54 @@ def call_llm_for_rig_spec(prompt: str, agent, model_name: str = "gpt-5") -> str:
         text={
             "format": {
                 "type": "json_schema",
-                "name": "rig_spec",
-                "schema": rig_spec_schema,
+                "name": "rig_chain_plan",
+                "schema": PLAN_SCHEMA,
                 "strict": True,
             }
         },
     )
     elapsed = time.time() - start
-    print(f"Received response in {elapsed:.1f}s.", flush=True)
+    print(f"Received chain plan in {elapsed:.1f}s.", flush=True)
+    return json.loads(response.output_text)
 
-    raw = response.output_text
-    json.loads(raw)
-    return raw
+
+def call_llm_for_param_fill(
+    chain_plan: List[Dict[str, Any]], agent, model_name: str, builder: RigBuilder
+) -> Dict[str, Any]:
+    """Pass 2: fill in parameter values for exactly the blocks pass 1
+    chose, against a reference scoped to just those blocks (real param
+    ids/labels plus mined [min, max] hints where we have enough real
+    samples to trust them - see RigAIAgent.build_fill_reference)."""
+    client = _openai_client()
+
+    reference = agent.build_fill_reference(chain_plan, builder=builder)
+    system_prompt = agent.fill_system_prompt()
+    user_prompt = agent.fill_user_prompt(reference)
+
+    prompt_chars = len(system_prompt) + len(user_prompt)
+    print(
+        f"Calling OpenAI for param fill (model={model_name}, ~{prompt_chars:,} prompt chars) ...",
+        flush=True,
+    )
+    start = time.time()
+    response = client.responses.create(
+        model=model_name,
+        input=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+        text={
+            "format": {
+                "type": "json_schema",
+                "name": "rig_param_fill",
+                "schema": FILL_SCHEMA,
+                "strict": True,
+            }
+        },
+    )
+    elapsed = time.time() - start
+    print(f"Received param fill in {elapsed:.1f}s.", flush=True)
+    return json.loads(response.output_text)
 
 # ---------------------------------------------------------
 # Rig generator
@@ -189,7 +231,7 @@ def create_rig_from_prompt(
     verbose: bool = True,
 ) -> Dict[str, Any]:
 
-    print("[1/4] Initializing agent ...", flush=True)
+    print("[1/5] Initializing agent ...", flush=True)
     agent = RigAIAgent(
         RigAIAgentConfig(
             rig_dir=rig_dir,
@@ -198,11 +240,36 @@ def create_rig_from_prompt(
         )
     )
 
-    print("[2/4] Requesting rig spec from LLM ...", flush=True)
-    llm_json = call_llm_for_rig_spec(prompt, agent, model_name)
+    # Built once up front and reused for both the pass-2 mined-range hints
+    # and the final compile - construction is cheap (cache hit) after the
+    # first run, so this doesn't cost a second donor-rig scan.
+    print("[2/5] Preparing template registry (cached after first run) ...", flush=True)
+    builder = RigBuilder(rig_dir=rig_dir, layout_mode="compact", verbose=verbose)
 
-    print("[3/4] Parsing and validating LLM response ...", flush=True)
-    spec = agent.plan_from_llm_json(llm_json)
+    print("[3/5] Pass 1/2: requesting chain plan from LLM ...", flush=True)
+    plan_spec = call_llm_for_chain_plan(prompt, agent, model_name)
+    plan_spec = agent.normalize_spec(plan_spec)
+    plan_spec["chain"] = [
+        agent.normalize_block_identity(dict(block)) for block in plan_spec.get("chain", [])
+    ]
+    chain_plan = plan_spec["chain"]
+    if verbose:
+        chosen = ", ".join(
+            b.get("model_type") or b.get("cab_type") or b.get("ir_value") or b.get("display_name") or "?"
+            for b in chain_plan
+        )
+        print(f"  Planned {len(chain_plan)} block(s): {chosen}", flush=True)
+
+    if chain_plan:
+        print("[4/5] Pass 2/2: requesting parameter values from LLM ...", flush=True)
+        fill_result = call_llm_for_param_fill(chain_plan, agent, model_name, builder)
+    else:
+        fill_result = {"chain": []}
+    merged_chain = agent.merge_plan_and_fill(chain_plan, fill_result)
+
+    spec = dict(plan_spec)
+    spec["chain"] = merged_chain
+    spec = agent.plan_from_spec_dict(spec)
 
     rig_name = spec.get("meta", {}).get("name", "AI_RIG")
 
@@ -211,8 +278,8 @@ def create_rig_from_prompt(
     output_path = str(Path(output_dir) / f"{safe_name}.rig")
     spec_path = str(Path(output_dir) / f"{safe_name}.spec.json")
 
-    print(f"[4/4] Compiling rig -> {output_path} ...", flush=True)
-    agent.compile_spec(spec, output_path)
+    print(f"[5/5] Compiling rig -> {output_path} ...", flush=True)
+    agent.compile_spec(spec, output_path, builder=builder)
 
     if dump_spec:
         with open(spec_path, "w") as f:
@@ -223,7 +290,8 @@ def create_rig_from_prompt(
         "rig_path": output_path,
         "spec_path": spec_path,
         "spec": spec,
-        "llm_json": llm_json
+        "chain_plan": chain_plan,
+        "fill_result": fill_result,
     }
 
 

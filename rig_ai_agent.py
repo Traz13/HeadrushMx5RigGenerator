@@ -2,7 +2,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence
 
-from rig_builder import RigBuilder
+from rig_builder import RigBuilder, RigBuilderError
 from headrush_effects_library_embedded import LIBRARY, get_library
 
 
@@ -242,6 +242,32 @@ class RigAIAgent:
         ),
     }
 
+    # Generation is two passes (see prompt_rig.py): pass 1 plans WHICH blocks
+    # and WHICH model/preset each one uses (no parameter values yet), pass 2
+    # fills in parameter values for just the blocks pass 1 chose. Splitting
+    # OUTPUT_RULES keys per pass means each pass's prompt only carries the
+    # rules relevant to what it's actually deciding.
+    PLAN_RULE_KEYS: Sequence[str] = (
+        "known_names",
+        "no_aliases",
+        "informal_mapping",
+        "single_chain",
+        "compact_layout",
+        "json_only",
+        "display_name_canonical",
+        "no_preset_in_display_name",
+        "ir_value_field",
+        "cab_type_field",
+        "model_type_field",
+        "display_name_for_effects",
+    )
+    FILL_RULE_KEYS: Sequence[str] = (
+        "no_invented_params",
+        "params_shape",
+        "playable_values",
+        "json_only",
+    )
+
     def rules_block(self, heading: Optional[str] = None, keys: Optional[Sequence[str]] = None) -> str:
         """Render OUTPUT_RULES (or a subset, via `keys`) as a bulleted list,
         in canonical order, optionally under `heading`."""
@@ -250,11 +276,13 @@ class RigAIAgent:
         lines.extend(f"- {rule}" for rule in chosen)
         return "\n".join(lines)
 
-    def system_prompt(self) -> str:
+    def plan_system_prompt(self) -> str:
         intro = (
-            "You are an assistant that creates HeadRush MX5 rig plans.\n\n"
-            "You do NOT output .rig file structure directly.\n"
-            "You output a normalized JSON rig spec only."
+            "You are an assistant that plans HeadRush MX5 rig signal chains.\n\n"
+            "This is pass 1 of 2: choose WHICH blocks belong in the chain and "
+            "WHICH exact model/preset each one uses. Parameter values are not "
+            "chosen yet - that happens in a second pass once the exact blocks "
+            "are known, against a reference scoped to just those blocks."
         )
 
         shape = """Output JSON with this shape:
@@ -274,25 +302,190 @@ class RigAIAgent:
       "model_type": "...",
       "cab_type": "...",
       "ir_value": "...",
-      "params": [
-        {"name":"ParamName","value":123}
-      ]
+      "section": "..."
     }
   ]
-}"""
+}
+Do not include a "params" field - that is added in pass 2."""
 
-        return f"{intro}\n\n{self.rules_block('Hard rules:')}\n\n{shape}"
+        return f"{intro}\n\n{self.rules_block('Hard rules:', keys=self.PLAN_RULE_KEYS)}\n\n{shape}"
 
-    def build_user_prompt(self, user_request: str) -> str:
-        # Short reinforcement of just the rules most likely to be forgotten
-        # after the model has read ~130K tokens of library JSON - pulled from
-        # the same OUTPUT_RULES as system_prompt(), not retyped.
-        reminder = self.rules_block(keys=["single_chain", "playable_values", "json_only"])
-        return f"""Create a HeadRush MX5 rig plan for this request:
+    def plan_user_prompt(self, user_request: str) -> str:
+        reminder = self.rules_block(keys=["single_chain", "json_only"])
+        return f"""Plan a HeadRush MX5 rig chain for this request:
 
 {user_request}
 
 {reminder}""".strip()
+
+    def fill_system_prompt(self) -> str:
+        intro = (
+            "You are an assistant that fills in parameter values for a "
+            "HeadRush MX5 rig chain.\n\n"
+            "This is pass 2 of 2. The signal chain and every block's exact "
+            "model/preset were already chosen in pass 1. For each chain "
+            "entry below, choose values only for its listed parameters."
+        )
+
+        guidance = (
+            'Some parameters include a "range": [min, max] - the span of '
+            "values real HeadRush presets actually used for that exact "
+            "parameter. It is not a device-enforced limit, just a strong "
+            "signal for what a conservative, playable value looks like: "
+            "stay within it unless the request clearly calls for something "
+            "more extreme (e.g. \"max out the gain\", \"as dark as possible\")."
+        )
+
+        shape = """Output JSON with this shape:
+{
+  "chain": [
+    {"index": 0, "params": [{"name":"GainA","value":72}]}
+  ]
+}
+Include exactly one entry per chain index given below, in any order, even
+if its params array ends up empty."""
+
+        return (
+            f"{intro}\n\n"
+            f"{self.rules_block('Hard rules:', keys=self.FILL_RULE_KEYS)}\n\n"
+            f"{guidance}\n\n{shape}"
+        )
+
+    def fill_user_prompt(self, reference: List[Dict[str, Any]]) -> str:
+        return (
+            "Fill in parameter values for these chain entries:\n\n"
+            + json.dumps(reference)
+        )
+
+    # ------------------------------------------------------------------
+    # Two-pass library views / merge
+    #
+    # The full embedded library (~131K tokens) stores a parameter list per
+    # *model*, but every model within a block shares an identical parameter
+    # signature (verified across all 138 blocks - "model" only ever changes
+    # which names are available to pick, never the parameter shape). So pass
+    # 1 only needs block/model *names* (build_plan_library, ~6K tokens) to
+    # decide chain identity, and pass 2 only needs the real parameter ids for
+    # the handful of blocks actually chosen (build_fill_reference, a few KB) -
+    # nothing in between ever needs the other ~1,200 models' parameter lists.
+    # ------------------------------------------------------------------
+
+    # Below this many real samples, a mined range is too thin to be worth
+    # showing the model - see RigBuilder's own _RANGE_WARNING_MIN_SAMPLES,
+    # which this mirrors for the same reason.
+    FILL_RANGE_MIN_SAMPLES = 5
+
+    def build_plan_library(self) -> Dict[str, Any]:
+        """Minimal index for pass 1: category -> block -> the list of
+        model/preset names to pick from. No parameter data at all."""
+        data = get_library()
+        return {
+            "categories": [
+                {
+                    "name": category["name"],
+                    "blocks": [
+                        {"name": block["name"], "models": [m["name"] for m in block["models"]]}
+                        for block in category["blocks"]
+                    ],
+                }
+                for category in data["categories"]
+            ]
+        }
+
+    def param_defs_for_lookup(self, lookup_name: str) -> Dict[str, Any]:
+        """Resolve a (possibly imprecise) block/model name to its canonical
+        block and return that block's parameter defs (id + display label).
+        Every model in a block shares one parameter signature, so this
+        never needs the specific model pass 1 picked - just the block."""
+        try:
+            entry = self.resolve_library_entry(lookup_name)
+        except RigAIAgentError:
+            return {"block": lookup_name, "parameters": []}
+
+        matches = LIBRARY.find_blocks(entry["block"])
+        if not matches or not matches[0]["block"]["models"]:
+            return {"block": entry["block"], "parameters": []}
+
+        params = matches[0]["block"]["models"][0]["parameters"]
+        return {
+            "block": entry["block"],
+            "parameters": [{"id": p["id"], "display": p["display"]} for p in params],
+        }
+
+    def _lookup_name_for_block(self, block: Dict[str, Any]) -> Optional[str]:
+        kind = block.get("kind")
+        if kind == "amp":
+            return block.get("model_type") or block.get("display_name") or "Amp"
+        if kind == "cab":
+            return block.get("cab_type") or block.get("display_name") or "Cab"
+        if kind == "ir":
+            return block.get("ir_value") or block.get("display_name") or "IR"
+        return block.get("display_name")
+
+    def build_fill_reference(
+        self, chain_plan: List[Dict[str, Any]], builder: Optional[RigBuilder] = None
+    ) -> List[Dict[str, Any]]:
+        """Per-chain-entry parameter reference for pass 2: for each block
+        pass 1 chose, its real parameter ids/labels plus - when `builder` is
+        given and enough real samples back it up - the empirically mined
+        [min, max] from RigBuilder.get_param_range().
+        """
+        reference = []
+        for index, block in enumerate(chain_plan):
+            lookup_name = self._lookup_name_for_block(block)
+            defs = (
+                self.param_defs_for_lookup(lookup_name)
+                if lookup_name
+                else {"block": None, "parameters": []}
+            )
+            block_name = defs["block"] or lookup_name
+
+            parameters = []
+            for p in defs["parameters"]:
+                entry = {"id": p["id"], "display": p["display"]}
+                if builder is not None and block_name:
+                    try:
+                        stat = builder.get_param_range(block_name, p["id"])
+                    except RigBuilderError:
+                        stat = None
+                    if stat and stat.get("count", 0) >= self.FILL_RANGE_MIN_SAMPLES:
+                        entry["range"] = [stat["min"], stat["max"]]
+                parameters.append(entry)
+
+            reference.append(
+                {
+                    "index": index,
+                    "kind": block.get("kind"),
+                    "block": block_name,
+                    "preset_name": block.get("preset_name"),
+                    "parameters": parameters,
+                }
+            )
+        return reference
+
+    def merge_plan_and_fill(
+        self, chain_plan: List[Dict[str, Any]], fill_result: Dict[str, Any]
+    ) -> List[Dict[str, Any]]:
+        """Combine pass 1's block identities with pass 2's param values,
+        matched by the explicit "index" pass 2 echoes back rather than raw
+        array position, so a dropped/reordered entry is silently left with
+        empty params instead of attaching the wrong values to the wrong
+        block.
+        """
+        params_by_index: Dict[int, Any] = {}
+        for entry in fill_result.get("chain", []):
+            idx = entry.get("index")
+            if isinstance(idx, int):
+                params_by_index[idx] = entry.get("params", [])
+
+        merged = []
+        for index, block in enumerate(chain_plan):
+            block = dict(block)
+            if index not in params_by_index:
+                self._log(f"  warning: pass 2 returned no params for chain index {index}; leaving it empty.")
+            block["params"] = params_by_index.get(index, [])
+            merged.append(block)
+        return merged
 
     # ------------------------------------------------------------------
     # Spec normalization / validation
@@ -321,6 +514,13 @@ class RigAIAgent:
         """
         if not lookup_name:
             return False
+        # Model/preset names are commonly "+"-prefixed (matching the device's
+        # own PresetName convention), but the library's own names never are -
+        # strip it before lookup, same as resolve_amp_model_name/_normalize_text
+        # elsewhere, or a prefixed name silently fails to match here and this
+        # whole native-parameter check goes blind.
+        if lookup_name.startswith("+"):
+            lookup_name = lookup_name[1:]
         model = LIBRARY.find_model(lookup_name)
         if model:
             return param_id in {p.id for p in model.parameters}
@@ -537,7 +737,9 @@ class RigAIAgent:
     # Compiler
     # ------------------------------------------------------------------
 
-    def compile_spec(self, spec: Dict[str, Any], out_path: str) -> str:
+    def compile_spec(
+        self, spec: Dict[str, Any], out_path: str, *, builder: Optional[RigBuilder] = None
+    ) -> str:
         # spec is expected to already be validated (plan_from_llm_json does
         # this). Re-running validate_spec here would just repeat the same
         # per-entry library scan a second time for no behavioral difference -
@@ -545,12 +747,18 @@ class RigAIAgent:
         # and RigBuilder does its own strict validation regardless.
         spec = self.normalize_spec(spec)
 
-        self._log("Initializing RigBuilder from donor rigs ...")
-        builder = RigBuilder(
-            rig_dir=self.config.rig_dir,
-            layout_mode=spec.get("layout_mode", self.config.layout_mode),
-            verbose=self.config.verbose,
-        )
+        if builder is None:
+            self._log("Initializing RigBuilder from donor rigs ...")
+            builder = RigBuilder(
+                rig_dir=self.config.rig_dir,
+                layout_mode=spec.get("layout_mode", self.config.layout_mode),
+                verbose=self.config.verbose,
+            )
+        else:
+            # Reused from an earlier stage (e.g. the two-pass fill step
+            # already needed one for get_param_range) - just bring its
+            # layout_mode in line with what this spec ended up choosing.
+            builder.set_layout_mode(spec.get("layout_mode", self.config.layout_mode))
 
         meta = spec["meta"]
         builder.set_meta(
@@ -678,7 +886,12 @@ class RigAIAgent:
             spec = json.loads(llm_json_text)
         except json.JSONDecodeError as e:
             raise RigAIAgentError(f"LLM output was not valid JSON: {e}") from e
+        return self.plan_from_spec_dict(spec)
 
+    def plan_from_spec_dict(self, spec: Dict[str, Any]) -> Dict[str, Any]:
+        """Same as plan_from_llm_json, for a spec that's already a dict -
+        e.g. the merged plan+fill result from the two-pass flow in
+        prompt_rig.py, which never needs a JSON string round-trip."""
         spec = self.normalize_spec(spec)
         self.validate_spec(spec)
         return spec
