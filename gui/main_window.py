@@ -1,9 +1,19 @@
+from typing import Optional
+
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QMainWindow, QTabWidget, QVBoxLayout, QWidget
 
 from gui.generate_tab import GenerateTab
 from gui.history_tab import HistoryTab
+from gui.mx5_device import Mx5DeviceWatcher
 from gui.settings_store import SettingsStore
 from gui.settings_tab import SettingsTab
+
+BADGE_DISCONNECTED_STYLE = (
+    "background-color: #35363a; color: #9aa0a6; padding: 4px 10px; border-radius: 10px;"
+)
+BADGE_CONNECTED_STYLE = (
+    "background-color: #1f3d2b; color: #6fcf97; padding: 4px 10px; border-radius: 10px;"
+)
 
 STYLE_SHEET = """
 QMainWindow, QWidget { background-color: #1e1f22; color: #e6e6e6; }
@@ -29,6 +39,7 @@ class MainWindow(QMainWindow):
         self.setStyleSheet(STYLE_SHEET)
 
         settings = SettingsStore()
+        self._device_watcher = Mx5DeviceWatcher(self)
 
         header = QWidget()
         header_layout = QHBoxLayout(header)
@@ -40,19 +51,19 @@ class MainWindow(QMainWindow):
         title_col.addWidget(title)
         title_col.addWidget(subtitle)
 
-        mx5_badge = QLabel("MX5: Not Connected")
-        mx5_badge.setStyleSheet(
-            "background-color: #35363a; color: #9aa0a6; padding: 4px 10px; border-radius: 10px;"
-        )
-        mx5_badge.setToolTip("Hardware connection detection is planned but not implemented yet")
+        self._mx5_badge = QLabel("MX5: Not Connected")
+        self._mx5_badge.setStyleSheet(BADGE_DISCONNECTED_STYLE)
+        self._mx5_badge.setToolTip("Plug in the MX5 and set it to USB Transfer mode")
+        self._device_watcher.changed.connect(self._on_device_changed)
+        self._on_device_changed(self._device_watcher.drive)
 
         header_layout.addLayout(title_col)
         header_layout.addStretch(1)
-        header_layout.addWidget(mx5_badge)
+        header_layout.addWidget(self._mx5_badge)
 
-        self._history_tab = HistoryTab(settings)
+        self._history_tab = HistoryTab(settings, self._device_watcher)
         tabs = QTabWidget()
-        tabs.addTab(GenerateTab(settings), "Generate")
+        tabs.addTab(GenerateTab(settings, self._device_watcher), "Generate")
         tabs.addTab(self._history_tab, "History")
         tabs.addTab(SettingsTab(settings), "Settings")
         tabs.currentChanged.connect(self._on_tab_changed)
@@ -67,3 +78,13 @@ class MainWindow(QMainWindow):
     def _on_tab_changed(self, index: int) -> None:
         if self._tabs.widget(index) is self._history_tab:
             self._history_tab.refresh()
+
+    def _on_device_changed(self, drive: Optional[object]) -> None:
+        if drive:
+            self._mx5_badge.setText(f"MX5: Connected ({drive})")
+            self._mx5_badge.setStyleSheet(BADGE_CONNECTED_STYLE)
+            self._mx5_badge.setToolTip(str(drive))
+        else:
+            self._mx5_badge.setText("MX5: Not Connected")
+            self._mx5_badge.setStyleSheet(BADGE_DISCONNECTED_STYLE)
+            self._mx5_badge.setToolTip("Plug in the MX5 and set it to USB Transfer mode")

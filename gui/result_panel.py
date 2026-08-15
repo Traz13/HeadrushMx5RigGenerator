@@ -4,6 +4,7 @@ Reused by both the Generate tab (right after a run) and the History tab
 """
 
 import json
+import shutil
 from pathlib import Path
 from typing import Optional
 
@@ -15,17 +16,25 @@ from PySide6.QtWidgets import (
     QLabel,
     QListWidget,
     QListWidgetItem,
+    QMessageBox,
     QPushButton,
     QVBoxLayout,
     QWidget,
 )
 
+from gui.mx5_device import Mx5DeviceWatcher
+
 
 class ResultPanel(QGroupBox):
-    def __init__(self, parent: Optional[QWidget] = None):
+    def __init__(
+        self,
+        device_watcher: Optional[Mx5DeviceWatcher] = None,
+        parent: Optional[QWidget] = None,
+    ):
         super().__init__("Result", parent)
 
         self._rig_path: Optional[str] = None
+        self._device_watcher = device_watcher
 
         self._name_label = QLabel()
         self._name_label.setStyleSheet("font-weight: 600; font-size: 13pt;")
@@ -39,7 +48,13 @@ class ResultPanel(QGroupBox):
         copy_button.clicked.connect(self._copy_path)
         self._mx5_button = QPushButton("Send to MX5")
         self._mx5_button.setEnabled(False)
-        self._mx5_button.setToolTip("Coming soon - auto-copy to a connected MX5")
+        self._mx5_button.clicked.connect(self._send_to_mx5)
+
+        if self._device_watcher is not None:
+            self._device_watcher.changed.connect(self._on_device_changed)
+            self._on_device_changed(self._device_watcher.drive)
+        else:
+            self._mx5_button.setToolTip("Hardware connection detection is planned but not implemented yet")
 
         actions = QHBoxLayout()
         actions.addWidget(open_button)
@@ -62,6 +77,7 @@ class ResultPanel(QGroupBox):
     def set_result(self, rig_path: str, spec_path: Optional[str]) -> None:
         self._rig_path = rig_path
         self._path_label.setText(rig_path)
+        self._update_mx5_button_enabled()
 
         name = Path(rig_path).stem
         chain = []
@@ -91,3 +107,37 @@ class ResultPanel(QGroupBox):
     def _copy_path(self) -> None:
         if self._rig_path:
             QGuiApplication.clipboard().setText(self._rig_path)
+
+    def _update_mx5_button_enabled(self) -> None:
+        drive = self._device_watcher.drive if self._device_watcher is not None else None
+        self._mx5_button.setEnabled(drive is not None and self._rig_path is not None)
+
+    def _on_device_changed(self, drive: Optional[Path]) -> None:
+        self._update_mx5_button_enabled()
+        if drive:
+            self._mx5_button.setToolTip(f"Copy this rig to {drive / 'Rigs'}")
+        else:
+            self._mx5_button.setToolTip("Connect the MX5 (USB Transfer mode) to enable")
+
+    def _send_to_mx5(self) -> None:
+        drive = self._device_watcher.drive if self._device_watcher is not None else None
+        if not self._rig_path or drive is None:
+            return
+
+        dest = drive / "Rigs" / Path(self._rig_path).name
+        if dest.exists():
+            reply = QMessageBox.question(
+                self,
+                "Overwrite existing rig?",
+                f"{dest.name} already exists on the MX5. Overwrite it?",
+            )
+            if reply != QMessageBox.StandardButton.Yes:
+                return
+
+        try:
+            shutil.copy2(self._rig_path, dest)
+        except OSError as exc:
+            QMessageBox.warning(self, "Copy failed", f"Could not copy rig to MX5:\n{exc}")
+            return
+
+        QMessageBox.information(self, "Sent to MX5", f"Copied to {dest}")

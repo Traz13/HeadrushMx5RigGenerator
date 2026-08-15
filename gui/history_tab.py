@@ -12,12 +12,18 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from gui.mx5_device import Mx5DeviceWatcher
 from gui.result_panel import ResultPanel
 from gui.settings_store import SettingsStore
 
 
 class HistoryTab(QWidget):
-    def __init__(self, settings: SettingsStore, parent: Optional[QWidget] = None):
+    def __init__(
+        self,
+        settings: SettingsStore,
+        device_watcher: Optional[Mx5DeviceWatcher] = None,
+        parent: Optional[QWidget] = None,
+    ):
         super().__init__(parent)
         self._settings = settings
 
@@ -34,7 +40,7 @@ class HistoryTab(QWidget):
         top_row.addStretch(1)
         top_row.addWidget(refresh_button)
 
-        self._result_panel = ResultPanel()
+        self._result_panel = ResultPanel(device_watcher)
         self._result_panel.setVisible(False)
 
         layout = QVBoxLayout(self)
