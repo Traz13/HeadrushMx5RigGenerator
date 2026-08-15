@@ -21,11 +21,12 @@ from gui.mx5_device import Mx5DeviceWatcher
 from gui.result_panel import ResultPanel
 from gui.settings_store import SettingsStore
 
-STAGE_RE = re.compile(r"^\[(\d)/4]")
+STAGE_RE = re.compile(r"^\[(\d)/5]")
 STAGE_LABELS = [
     "Initialize agent",
-    "Request rig spec from LLM",
-    "Parse & validate response",
+    "Prepare template registry",
+    "Plan chain (pass 1/2)",
+    "Fill parameters (pass 2/2)",
     "Compile rig",
 ]
 MODEL_OPTIONS = ["gpt-5-mini", "gpt-5"]
@@ -105,7 +106,7 @@ class GenerateTab(QWidget):
         self._progress_group = QGroupBox("Progress")
         self._status_label = QLabel("Idle")
         self._progress_bar = QProgressBar()
-        self._progress_bar.setRange(0, 4)
+        self._progress_bar.setRange(0, 5)
         self._progress_bar.setTextVisible(False)
 
         self._stage_labels = [QLabel(text) for text in STAGE_LABELS]
@@ -212,7 +213,7 @@ class GenerateTab(QWidget):
 
     def _on_finished(self, result: dict) -> None:
         self._reset_run_state()
-        self._current_stage = 4
+        self._current_stage = 5
         self._update_stages()
         self._status_label.setText("Done")
         self._result_panel.set_result(result["rig_path"], result.get("spec_path"))
