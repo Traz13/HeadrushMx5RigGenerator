@@ -146,9 +146,19 @@ happened to use" — never a device-declared limit, which matters later in step 
 `call_llm_for_chain_plan()` in [prompt_rig.py](prompt_rig.py):
 
 1. Reads `OPENAI_API_KEY` (loaded from `.env` via `python-dotenv` at import time).
-2. Builds `agent.build_plan_library()` — category → block → the list of model/preset
-   names to pick from, with **no parameter data at all** (see above for why that's
-   safe to omit here).
+2. Builds `agent.build_plan_library(builder=builder)` — category → block → the list
+   of model/preset names to pick from, with **no parameter data at all** (see above
+   for why that's safe to omit here). Passing `builder` also **filters out blocks
+   with no structural template** (50 of 132 block names exist in the PDF catalog but
+   were never captured in a donor rig or a `Blocks/` dump — e.g. "Kill Seq" — and
+   would always fail at compile time no matter how well-formed the spec is), which
+   shrinks this further (~82 buildable block names vs. 132 total) and stops the
+   model from ever being offered a name it can't actually build. For **Amp** and
+   **Cab** it goes one step further — see
+   [Model verification](#model-verification-whats-actually-confirmed-on-this-hardware)
+   below — splitting each block's model list into `models` (confirmed against real
+   device data) and `unverified_models` (documented in the PDF but never actually
+   observed), and **IR** gets no model list at all, ever.
 3. Builds `agent.plan_system_prompt()` — hard rules scoped to *identity* decisions
    only (`RigAIAgent.PLAN_RULE_KEYS`): use only exact library names, one linear
    chain, correct field for each kind (`display_name` vs. `model_type` vs.
@@ -166,6 +176,12 @@ happened to use" — never a device-declared limit, which matters later in step 
    `normalize_block_identity()` — cleaning up naming mistakes like `"Default Gate"`
    → `display_name="Gate"` — *before* pass 2 needs to resolve these names against
    the library.
+7. **Defense in depth:** filtering the offered names in step 2 doesn't *guarantee*
+   the model won't still name something from its own training-data knowledge of
+   HeadRush terminology (the schema has no hard enum over 1,208 names to stop it),
+   so every chosen block is checked against `builder.can_build()` right here — if
+   anything has no structural template, `create_rig_from_prompt()` raises a clear
+   `RigAIAgentError` immediately, before spending a second LLM call on pass 2.
 
 ### [4/5] Pass 2 — fill in parameter values
 
@@ -238,6 +254,42 @@ step 2 (no second registry scan) to do the real construction work:
 
 Back in `create_rig_from_prompt()`, unless `--no-spec` was passed, the merged and
 validated spec is also dumped to `<output_dir>/<SafeName>.spec.json`.
+
+## Model verification: what's actually confirmed on this hardware
+
+The embedded PDF library almost certainly isn't MX5-specific — it documents a
+"Vocal" category (HeadRush's separate VX5 vocal processor, not a guitar unit) and
+roughly 70% more effect blocks than the MX5's officially advertised ~74 FX. So for
+most blocks, the PDF's name list is trusted as-is — but for **Amp** and **Cab**,
+where the "model" is a literal selector value the device writes into the file
+(`Type` / `CabType`), the same disk scan that builds the template registry also
+mines every real value ever actually observed, across all 270 donor rigs and every
+`Blocks/` dump (`RigBuilder.get_selector_values()`). Matching is normalized, not
+exact-string — real captures and the PDF drift on spelling for the same model (e.g.
+the device wrote `"93 MS30"`, the PDF documents `"93 MS-30"`).
+
+As of the last cache rebuild: **31 of 53 Amp models** and **15 of 15 Cab models**
+are device-verified this way. `build_plan_library()` offers the verified set as
+`models` and the rest as a separately-labeled `unverified_models`, and
+`plan_system_prompt()` tells the LLM to prefer `models`, falling back to
+`unverified_models` only when the request specifically needs something outside the
+verified set.
+
+**IR is handled differently, not just filtered.** IRs are open-ended, user-loaded
+files — HeadRush ships 300+ factory IRs plus "virtually unlimited" custom ones, so
+there is no fixed catalog to verify against in the first place (this repo has
+confirmed exactly zero named IRs in any donor rig or `Blocks/` dump). Rather than
+trust the PDF's 30-entry guess, the IR block is always offered with an empty model
+list (`RigAIAgent.NO_CATALOG_BLOCKS`), the LLM is explicitly told never to invent
+one (`OUTPUT_RULES["no_ir_naming"]`), and `RigBuilder.add_ir()` accepts no name at
+all — it leaves the block at its real captured default (an empty string, i.e. no IR
+loaded) rather than guessing. Selecting a real IR is a manual, on-device step after
+loading the rig, the same as it would be for any HeadRush user.
+
+This data lives in the same on-disk cache as the template registry
+(`registry["selector_values"]`) and grows automatically as more donor rigs or
+`Blocks/` dumps are added — no manual re-verification needed, just a cache rebuild
+(Settings tab → Rebuild Cache, or delete `.cache/` and regenerate a rig).
 
 ## Progress output
 

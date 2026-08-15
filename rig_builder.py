@@ -36,7 +36,7 @@ class RigBuilderError(Exception):
 # full RigBuilder (e.g. from a GUI settings screen).
 # ---------------------------------------------------------------------------
 
-CACHE_SCHEMA_VERSION = 2
+CACHE_SCHEMA_VERSION = 3
 DEFAULT_CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".cache")
 
 _EXCLUDED_TEMPLATE_FILES: Set[str] = set()
@@ -50,6 +50,8 @@ _BLOCK_ENVELOPE_DEFAULTS = {
 # Wrapper/selector fields that aren't a continuous, rangeable setting - a
 # model index, a preset label, an on/off state, a doubling toggle. Everything
 # else with numeric type 0 is a real knob and gets its observed min/max mined.
+# Single source of truth - RigBuilder.NON_TWEAKABLE_CHILDREN below just
+# points at this same set, so the two never have to be kept in sync by hand.
 _NON_TWEAKABLE_CHILDREN = {
     "On",
     "Colour",
@@ -61,9 +63,18 @@ _NON_TWEAKABLE_CHILDREN = {
     "Type2",
     "CabType",
     "CabType2",
+    "MicType",
+    "MicType2",
     "IR",
     "IR2",
 }
+
+# The subset of _NON_TWEAKABLE_CHILDREN that select a *named option* rather
+# than being purely structural (On/Colour/PresetName/Doubling) - these are
+# the fields whose real, device-observed values are worth mining separately
+# from param_ranges (which is numeric-only), since a selector's legal values
+# are names, not a min/max span.
+SELECTOR_FIELDS = {"Type", "Type2", "CabType", "CabType2", "MicType", "MicType2", "IR", "IR2"}
 
 # The device's own numeric-value type tag (as opposed to type 1 = boolean
 # state, type 4/8 = string). Only type-0 children carry a "value" worth
@@ -165,18 +176,50 @@ def _record_param_range(
             stat["count"] += 1
 
 
+def _record_selector_values(
+    selector_values: Dict[str, Dict[str, Dict[str, int]]], block_name: str, node: Dict[str, Any]
+) -> None:
+    """Fold one block instance's selector-field values (Type/CabType/
+    MicType/IR) into an observation count per (block_name, field, value).
+    Unlike param_ranges, these are names, not a numeric span - this is the
+    real, device-observed catalog of options actually seen for that field,
+    as opposed to whatever the (possibly not-MX5-specific) PDF library
+    happens to document. A field never observed anywhere ends up with no
+    entry at all - most notably IR, which is empty across every donor rig
+    and every Blocks/ dump, since IRs are open-ended user-loaded files with
+    no fixed catalog to begin with.
+    """
+    if not isinstance(node, dict):
+        return
+    children = node.get("children", {})
+    if not isinstance(children, dict):
+        return
+    block_fields = selector_values.setdefault(block_name, {})
+    for field_name in SELECTOR_FIELDS:
+        child = children.get(field_name)
+        if not isinstance(child, dict):
+            continue
+        value = child.get("string")
+        if not value:
+            continue
+        field_counts = block_fields.setdefault(field_name, {})
+        field_counts[value] = field_counts.get(value, 0) + 1
+
+
 def _scan_block_dumps(
     blocks_dir: str,
     log=_noop_log,
     param_ranges: Optional[Dict[str, Dict[str, Dict[str, Any]]]] = None,
+    selector_values: Optional[Dict[str, Dict[str, Dict[str, int]]]] = None,
 ) -> Dict[str, Dict[str, Any]]:
     """
     Loads raw per-block dumps captured from the device (Blocks/<TYPE>/*.block).
     Each file is keyed by the block's canonical display name in content.data;
     only one file per block type is needed since we just need the parameter
     structure (child names/types) - actual values get overwritten by callers.
-    When `param_ranges` is given, each dump's values are also folded in as a
-    (single-sample) data point for blocks that never show up in a donor rig.
+    When `param_ranges`/`selector_values` are given, each dump's values are
+    also folded in as a (single-sample) data point for blocks that never show
+    up in a donor rig.
     """
     library: Dict[str, Dict[str, Any]] = {}
     if not os.path.isdir(blocks_dir):
@@ -204,6 +247,8 @@ def _scan_block_dumps(
                 library[display_name] = copy.deepcopy(node)
             if param_ranges is not None:
                 _record_param_range(param_ranges, display_name, node)
+            if selector_values is not None:
+                _record_selector_values(selector_values, display_name, node)
 
     return library
 
@@ -235,6 +280,10 @@ def scan_template_registry(rig_dir: str, blocks_dir: str, log=_noop_log) -> Dict
     # way `templates` works), since a min/max needs the full spread across
     # every real patch that ever used a given block.
     param_ranges: Dict[str, Dict[str, Dict[str, Any]]] = {}
+    # Same idea for selector fields (Amp Type, Cab CabType/MicType, IR) -
+    # the real, device-observed catalog of option names, independent of
+    # whatever the PDF library claims is possible.
+    selector_values: Dict[str, Dict[str, Dict[str, int]]] = {}
 
     rig_paths = sorted(glob.glob(os.path.join(rig_dir, "*.rig")))
     log(f"Scanning {len(rig_paths)} donor rig files in {rig_dir} ...")
@@ -258,6 +307,7 @@ def scan_template_registry(rig_dir: str, blocks_dir: str, log=_noop_log) -> Dict
             if name not in templates:
                 templates[name] = copy.deepcopy(node)
             _record_param_range(param_ranges, name, node)
+            _record_selector_values(selector_values, name, node)
 
         for slot in range(1, 12):
             key = f"ModuleType{slot}"
@@ -274,8 +324,11 @@ def scan_template_registry(rig_dir: str, blocks_dir: str, log=_noop_log) -> Dict
     # blocks that never happen to appear in a saved patch (Gate, IR, AIR
     # Delay, ...) have no structural donor above. Fill those gaps with the
     # real per-block dumps captured from the device in Blocks/. Those dumps
-    # also contribute a (single-sample) range for blocks with no donor rigs.
-    block_library = _scan_block_dumps(blocks_dir, log, param_ranges=param_ranges)
+    # also contribute a (single-sample) range/selector observation for
+    # blocks with no donor rigs.
+    block_library = _scan_block_dumps(
+        blocks_dir, log, param_ranges=param_ranges, selector_values=selector_values
+    )
     filled = 0
     for name, node in block_library.items():
         if name not in templates:
@@ -286,11 +339,14 @@ def scan_template_registry(rig_dir: str, blocks_dir: str, log=_noop_log) -> Dict
 
     range_count = sum(len(params) for params in param_ranges.values())
     log(f"Mined {range_count} parameter range(s) across {len(param_ranges)} block(s).")
+    selector_count = sum(len(values) for fields in selector_values.values() for values in fields.values())
+    log(f"Mined {selector_count} verified selector value(s) across {len(selector_values)} block(s).")
 
     return {
         "templates": templates,
         "slot_counts": {k: dict(v) for k, v in slot_counts.items()},
         "param_ranges": param_ranges,
+        "selector_values": selector_values,
     }
 
 
@@ -513,20 +569,7 @@ class RigBuilder:
         "Feedback": "Feedback",
     }
 
-    NON_TWEAKABLE_CHILDREN = {
-        "On",
-        "Colour",
-        "PresetName",
-        "PresetName2",
-        "DoubleStates",
-        "Doubling",
-        "Type",
-        "Type2",
-        "CabType",
-        "CabType2",
-        "IR",
-        "IR2",
-    }
+    NON_TWEAKABLE_CHILDREN = _NON_TWEAKABLE_CHILDREN
 
     # Wrapper fields every chain-slot block carries in a .rig file, but which
     # a raw device ".block" dump (a bare param snapshot) does not include.
@@ -773,6 +816,20 @@ class RigBuilder:
     def list_block_templates(self) -> List[str]:
         return sorted(k for k in self.registry["templates"].keys() if k not in self.BASE_PATCH_ORDER)
 
+    def can_build(self, display_name: str) -> bool:
+        """True if `display_name` resolves to a real structural template -
+        i.e. compile-time block placement won't fail. Some names exist in
+        the PDF parameter catalog (real block, real params) but were never
+        captured in a donor rig or a Blocks/ dump, so the catalog alone
+        can't answer this - it has to go through the same resolution
+        _put_block() uses.
+        """
+        try:
+            self._resolve_template_name(display_name)
+            return True
+        except RigBuilderError:
+            return False
+
     def list_block_params(self, display_name: str, *, model_name: Optional[str] = None) -> List[str]:
         template_name = self._resolve_template_name(display_name)
         node = self.registry["templates"].get(template_name)
@@ -853,6 +910,18 @@ class RigBuilder:
         observed (no aliasing) - useful for inspecting what was actually mined."""
         template_name = self._resolve_template_name(display_name)
         return copy.deepcopy(self.registry.get("param_ranges", {}).get(template_name, {}))
+
+    def get_selector_values(self, display_name: str, field: str) -> Dict[str, int]:
+        """Real values ever observed for a selector field (Type/CabType/
+        MicType/IR) on this block, keyed by value with an observation count -
+        e.g. {"92 Treadplate Modern": 4, ...}. This is device-verified data
+        only, never the PDF library's claimed list - an empty dict means the
+        field was never observed with a value anywhere in Rigs/ or Blocks/
+        (true for every IR block in this corpus, for example).
+        """
+        template_name = self._resolve_template_name(display_name)
+        block_fields = self.registry.get("selector_values", {}).get(template_name, {})
+        return dict(block_fields.get(field, {}))
 
     def clear_chain(self):
         self._slots = {}
@@ -1324,34 +1393,51 @@ class RigBuilder:
         slot: Optional[int] = None,
         mirror_to_secondary: bool = True,
     ):
-        if not ir_value and not preset_name:
-            raise RigBuilderError("add_ir requires ir_value or preset_name")
-
-        canonical = self._canonical_pdf_model_name(ir_value or preset_name)
-        if canonical is None:
-            raise RigBuilderError(f"Unknown IR model in PDF library: {ir_value or preset_name}")
-
         node = self._instantiate_template(display_name)
         node_params: Dict[str, Any] = {}
-        final_preset = preset_name or f"+{canonical.upper()}"
-        final_ir = ir_value or canonical
-        node_params["PresetName"] = final_preset
-        node_params["IR"] = final_ir
-        if mirror_to_secondary and self._resolve_child_name(node, "PresetName2"):
-            node_params["PresetName2"] = final_preset
-        if mirror_to_secondary and self._resolve_child_name(node, "IR2"):
-            node_params["IR2"] = final_ir
+        canonical: Optional[str] = None
+
+        if ir_value or preset_name:
+            # A specific IR was named - validate it like any other model.
+            canonical = self._canonical_pdf_model_name(ir_value or preset_name)
+            if canonical is None:
+                raise RigBuilderError(f"Unknown IR model in PDF library: {ir_value or preset_name}")
+            final_preset = preset_name or f"+{canonical.upper()}"
+            final_ir = ir_value or canonical
+            node_params["PresetName"] = final_preset
+            node_params["IR"] = final_ir
+            if mirror_to_secondary and self._resolve_child_name(node, "PresetName2"):
+                node_params["PresetName2"] = final_preset
+            if mirror_to_secondary and self._resolve_child_name(node, "IR2"):
+                node_params["IR2"] = final_ir
+        # else: no name given - leave the captured template's own default IR
+        # selection in place (a real device dump's own default is an empty
+        # string - no IR loaded). IR names are open-ended, user-loaded files
+        # with no fixed catalog, so nothing here should ever guess one; the
+        # user picks a real IR on-device after loading the rig.
+
         if params:
             node_params.update(params)
 
         chosen_slot = slot if slot is not None else self._find_open_slot("cab")
+        if canonical is not None:
+            return self._put_block(
+                chosen_slot,
+                display_name,
+                enabled=enabled,
+                params=node_params,
+                validate_kind="ir",
+                model_name=canonical,
+            )
+        # No IR named -> nothing to look up model-specific params against;
+        # validate the tweakable knobs (Gain/HiCut/LoCut/Mix) the normal
+        # "effect" way instead, same as every non-amp/cab/ir block does.
         return self._put_block(
             chosen_slot,
             display_name,
             enabled=enabled,
             params=node_params,
-            validate_kind="ir",
-            model_name=canonical,
+            validate_kind="effect",
         )
 
     def remove_slot(self, slot: int):

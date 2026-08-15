@@ -2,7 +2,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence
 
-from rig_builder import RigBuilder, RigBuilderError
+from rig_builder import RigBuilder, RigBuilderError, SELECTOR_FIELDS
 from headrush_effects_library_embedded import LIBRARY, get_library
 
 
@@ -240,6 +240,17 @@ class RigAIAgent:
         "display_name_for_effects": (
             'Use "display_name" for effect blocks like Gate, AIR Delay, or White Boost.'
         ),
+        "prefer_verified_models": (
+            'Some blocks list two sets of model names: "models" (confirmed against real '
+            'device data) and "unverified_models" (documented but never confirmed on this '
+            'hardware). Always prefer a name from "models"; only use "unverified_models" if '
+            "the request specifically needs something not in the verified set."
+        ),
+        "no_ir_naming": (
+            "IR blocks have no fixed catalog of real names available - never invent or guess "
+            'a specific IR; leave "ir_value" null and let the user pick a real IR on the '
+            "device after loading the rig."
+        ),
     }
 
     # Generation is two passes (see prompt_rig.py): pass 1 plans WHICH blocks
@@ -260,6 +271,8 @@ class RigAIAgent:
         "cab_type_field",
         "model_type_field",
         "display_name_for_effects",
+        "prefer_verified_models",
+        "no_ir_naming",
     )
     FILL_RULE_KEYS: Sequence[str] = (
         "no_invented_params",
@@ -375,28 +388,98 @@ if its params array ends up empty."""
     # which this mirrors for the same reason.
     FILL_RANGE_MIN_SAMPLES = 5
 
-    def build_plan_library(self) -> Dict[str, Any]:
+    # Blocks whose "models" are really a device selector field (see
+    # rig_builder.py's _SELECTOR_FIELDS) rather than presets - the PDF names
+    # here can be split into verified (device-observed) vs unverified
+    # (documented only) using RigBuilder.get_selector_values(). IR is
+    # deliberately not in this map - it gets its model list dropped to
+    # empty entirely, further down, since it has no fixed catalog at all
+    # (open-ended, user-loaded files) rather than a partially-verified one.
+    SELECTOR_BLOCKS: Dict[str, str] = {"Amp": "Type", "Cab": "CabType"}
+
+    # No fixed catalog exists for IR names (open-ended, user-loaded files),
+    # and none has ever been observed in this repo's real captures either -
+    # unlike Amp/Cab, there's no "verified subset" to fall back to, so this
+    # block's model list is always dropped to empty rather than tiered.
+    NO_CATALOG_BLOCKS = {"IR"}
+
+    def build_plan_library(self, builder: Optional[RigBuilder] = None) -> Dict[str, Any]:
         """Minimal index for pass 1: category -> block -> the list of
-        model/preset names to pick from. No parameter data at all."""
+        model/preset names to pick from. No parameter data at all.
+
+        Some blocks exist in the PDF parameter catalog (real name, real
+        params) but were never captured in a donor rig or a Blocks/ dump -
+        RigBuilder has no structural template for them, so picking one
+        always fails at compile time no matter how well-formed the rest of
+        the spec is (e.g. "Kill Seq": a real Rhythmic-category block with
+        no donor rig or Blocks/ example anywhere). When `builder` is given,
+        those are filtered out here instead, so pass 1 is never offered a
+        name it can't actually build.
+
+        For SELECTOR_BLOCKS (Amp, Cab), the PDF's model list is further
+        split into "models" (confirmed by a real Type/CabType value
+        somewhere in Rigs/ or Blocks/) and "unverified_models" (documented
+        in the PDF but never actually observed on real hardware) - e.g. only
+        30 of the PDF's 53 amp models have ever been confirmed. Both are
+        offered, but plan_system_prompt() tells the model to prefer the
+        verified set. NO_CATALOG_BLOCKS (IR) get an empty model list
+        instead, unconditionally - see the class docstring above.
+        """
         data = get_library()
-        return {
-            "categories": [
-                {
-                    "name": category["name"],
-                    "blocks": [
-                        {"name": block["name"], "models": [m["name"] for m in block["models"]]}
-                        for block in category["blocks"]
-                    ],
-                }
-                for category in data["categories"]
-            ]
-        }
+        buildable = set(builder.list_block_templates()) if builder is not None else None
+
+        categories = []
+        for category in data["categories"]:
+            blocks = []
+            for block in category["blocks"]:
+                name = block["name"]
+                if buildable is not None and name not in buildable:
+                    continue
+
+                model_names = [m["name"] for m in block["models"]]
+                entry: Dict[str, Any] = {"name": name}
+
+                if name in self.NO_CATALOG_BLOCKS:
+                    entry["models"] = []
+                elif builder is not None and name in self.SELECTOR_BLOCKS:
+                    # Normalized (not exact) match - independently-typed real
+                    # captures and PDF names drift on punctuation/case for
+                    # the same real model (e.g. device "93 MS30" vs PDF
+                    # "93 MS-30"; same pattern as "Black OP" vs "Black Op"
+                    # found earlier). An exact-string compare undercounts
+                    # verified models by treating spelling drift as absence.
+                    verified_norm = {
+                        self._normalize_text(v)
+                        for v in builder.get_selector_values(name, self.SELECTOR_BLOCKS[name])
+                    }
+                    entry["models"] = [m for m in model_names if self._normalize_text(m) in verified_norm]
+                    unverified = [m for m in model_names if self._normalize_text(m) not in verified_norm]
+                    if unverified:
+                        entry["unverified_models"] = unverified
+                else:
+                    entry["models"] = model_names
+
+                blocks.append(entry)
+
+            if blocks:
+                categories.append({"name": category["name"], "blocks": blocks})
+        return {"categories": categories}
 
     def param_defs_for_lookup(self, lookup_name: str) -> Dict[str, Any]:
         """Resolve a (possibly imprecise) block/model name to its canonical
         block and return that block's parameter defs (id + display label).
         Every model in a block shares one parameter signature, so this
-        never needs the specific model pass 1 picked - just the block."""
+        never needs the specific model pass 1 picked - just the block.
+
+        Excludes RigBuilder's SELECTOR_FIELDS (Type/CabType/MicType/IR) even
+        though the PDF documents them as regular parameters (e.g. IR's own
+        selector is literally {"id": "IR", "display": "IR File"} in the raw
+        data) - those are identity choices made in pass 1 via model_type/
+        cab_type/ir_value, not values pass 2 should ever be offered to fill
+        in. Missing this exclusion for IR specifically would silently
+        reopen exactly the "invent an IR name" problem no_ir_naming (see
+        OUTPUT_RULES) is telling the model not to do.
+        """
         try:
             entry = self.resolve_library_entry(lookup_name)
         except RigAIAgentError:
@@ -409,10 +492,18 @@ if its params array ends up empty."""
         params = matches[0]["block"]["models"][0]["parameters"]
         return {
             "block": entry["block"],
-            "parameters": [{"id": p["id"], "display": p["display"]} for p in params],
+            "parameters": [
+                {"id": p["id"], "display": p["display"]}
+                for p in params
+                if p["id"] not in SELECTOR_FIELDS
+            ],
         }
 
-    def _lookup_name_for_block(self, block: Dict[str, Any]) -> Optional[str]:
+    def lookup_name_for_block(self, block: Dict[str, Any]) -> Optional[str]:
+        """The name to resolve for PARAMETER lookup purposes - the specific
+        model for amp/cab/ir kinds, since that's what selects which real
+        parameter ids apply (see param_defs_for_lookup / resolve_library_entry,
+        both of which handle a model name directly)."""
         kind = block.get("kind")
         if kind == "amp":
             return block.get("model_type") or block.get("display_name") or "Amp"
@@ -420,6 +511,24 @@ if its params array ends up empty."""
             return block.get("cab_type") or block.get("display_name") or "Cab"
         if kind == "ir":
             return block.get("ir_value") or block.get("display_name") or "IR"
+        return block.get("display_name")
+
+    def structural_block_name(self, block: Dict[str, Any]) -> Optional[str]:
+        """The name to resolve for STRUCTURAL TEMPLATE purposes - always the
+        generic container ("Amp"/"Cab"/"IR") for those kinds, regardless of
+        which specific model was chosen, since RigBuilder.add_amp/add_cab/
+        add_ir always place into that container node; the model only
+        affects parameter validation, never which template gets used. Using
+        lookup_name_for_block()'s model-specific result here instead would
+        make e.g. every real, buildable amp model look unbuildable, since
+        RigBuilder's registry has no per-model templates - only "Amp"."""
+        kind = block.get("kind")
+        if kind == "amp":
+            return "Amp"
+        if kind == "cab":
+            return "Cab"
+        if kind == "ir":
+            return "IR"
         return block.get("display_name")
 
     def build_fill_reference(
@@ -432,7 +541,7 @@ if its params array ends up empty."""
         """
         reference = []
         for index, block in enumerate(chain_plan):
-            lookup_name = self._lookup_name_for_block(block)
+            lookup_name = self.lookup_name_for_block(block)
             defs = (
                 self.param_defs_for_lookup(lookup_name)
                 if lookup_name
@@ -614,21 +723,30 @@ if its params array ends up empty."""
 
         # Kind-specific field normalization
         if kind == "amp":
-            # If model_type is missing, fall back to display_name
-            if not block.get("model_type") and block.get("display_name"):
+            # If model_type is missing, fall back to display_name - but not
+            # when display_name is just the generic block label ("Amp"
+            # itself), which isn't a real model name and would fail PDF
+            # lookup. That's the expected shape now that IR-style blocks
+            # can be planned with no specific model chosen at all.
+            if not block.get("model_type") and block.get("display_name") not in (None, "", "Amp"):
                 block["model_type"] = block["display_name"]
             # Amp specs usually do not need display_name
             if block.get("display_name") and block.get("model_type"):
                 block["display_name"] = None
 
         elif kind == "cab":
-            # If cab_type is missing, use display_name
-            if not block.get("cab_type") and block.get("display_name"):
+            # Same guard as amp - a bare "Cab" display_name is a generic
+            # label, not a real cab_type.
+            if not block.get("cab_type") and block.get("display_name") not in (None, "", "Cab"):
                 block["cab_type"] = block["display_name"]
 
         elif kind == "ir":
-            # If ir_value is missing, use display_name
-            if not block.get("ir_value") and block.get("display_name"):
+            # Same guard, and doubly important here: IR blocks are
+            # deliberately allowed to have no specific name at all (see
+            # RigBuilder.add_ir / OUTPUT_RULES["no_ir_naming"]), so a bare
+            # "IR" display_name must stay a no-op, not get promoted into a
+            # fake ir_value that then fails PDF lookup.
+            if not block.get("ir_value") and block.get("display_name") not in (None, "", "IR"):
                 block["ir_value"] = block["display_name"]
 
         elif kind == "block":
@@ -707,10 +825,12 @@ if its params array ends up empty."""
                 # Keep cab validation permissive for now; builder resolves structure.
 
             elif kind == "ir":
-                ir_value = block.get("ir_value")
-                if not ir_value:
-                    raise RigAIAgentError(f"Chain entry {i} ir is missing 'ir_value'.")
-                # Keep IR validation permissive for now; builder resolves structure.
+                # No requirement here, deliberately: IR names are open-ended,
+                # user-loaded files with no fixed catalog, so an ir_value is
+                # optional. When omitted, compile_spec leaves the block at
+                # its real captured default (no IR loaded) rather than
+                # guessing a name - see RigBuilder.add_ir().
+                pass
 
             else:
                 display_name = block.get("display_name")

@@ -54,6 +54,15 @@ class GenerateTab(QWidget):
         )
         self._prompt_edit.setFixedHeight(90)
 
+        self._model_note = QLabel(
+            "Amp/cab models are preferred from real device data when available; a few "
+            "documented-only models may occasionally be used if nothing verified fits. "
+            "IR blocks are never assigned a specific IR - load one manually on the "
+            "device after transferring the rig."
+        )
+        self._model_note.setWordWrap(True)
+        self._model_note.setStyleSheet("color: #9aa0a6; font-size: 9pt;")
+
         self._advanced_toggle = QPushButton("Show advanced options")
         self._advanced_toggle.setCheckable(True)
         self._advanced_toggle.toggled.connect(self._toggle_advanced)
@@ -99,6 +108,7 @@ class GenerateTab(QWidget):
         prompt_group = QGroupBox("Generate a rig")
         prompt_layout = QVBoxLayout(prompt_group)
         prompt_layout.addWidget(self._prompt_edit)
+        prompt_layout.addWidget(self._model_note)
         prompt_layout.addWidget(self._advanced_toggle)
         prompt_layout.addWidget(self._advanced_widget)
         prompt_layout.addLayout(button_row)

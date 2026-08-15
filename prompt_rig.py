@@ -8,7 +8,7 @@ from typing import Any, Dict, List
 from openai import OpenAI
 from dotenv import load_dotenv
 
-from rig_ai_agent import RigAIAgent, RigAIAgentConfig
+from rig_ai_agent import RigAIAgent, RigAIAgentConfig, RigAIAgentError
 from rig_builder import RigBuilder
 
 env_path = Path(__file__).resolve().parent / ".env"
@@ -133,14 +133,18 @@ def _openai_client() -> OpenAI:
     return OpenAI(api_key=api_key)
 
 
-def call_llm_for_chain_plan(prompt: str, agent, model_name: str) -> Dict[str, Any]:
+def call_llm_for_chain_plan(prompt: str, agent, model_name: str, builder: RigBuilder) -> Dict[str, Any]:
     """Pass 1: decide which blocks/models go in the chain. No parameter
     values yet - just identity, against the small block/model-name index
-    (see RigAIAgent.build_plan_library)."""
+    (see RigAIAgent.build_plan_library). `builder` scopes that index to
+    blocks RigBuilder can actually place - some names exist in the PDF
+    parameter catalog but were never captured in a donor rig or a Blocks/
+    dump (e.g. "Kill Seq"), so offering them here just sets up a guaranteed
+    compile-time failure two LLM calls later."""
     client = _openai_client()
 
-    print("Loading HeadRush plan index (block/model names only) ...", flush=True)
-    plan_library = agent.build_plan_library()
+    print("Loading HeadRush plan index (buildable block/model names only) ...", flush=True)
+    plan_library = agent.build_plan_library(builder=builder)
 
     system_prompt = agent.plan_system_prompt()
 
@@ -247,7 +251,7 @@ def create_rig_from_prompt(
     builder = RigBuilder(rig_dir=rig_dir, layout_mode="compact", verbose=verbose)
 
     print("[3/5] Pass 1/2: requesting chain plan from LLM ...", flush=True)
-    plan_spec = call_llm_for_chain_plan(prompt, agent, model_name)
+    plan_spec = call_llm_for_chain_plan(prompt, agent, model_name, builder)
     plan_spec = agent.normalize_spec(plan_spec)
     plan_spec["chain"] = [
         agent.normalize_block_identity(dict(block)) for block in plan_spec.get("chain", [])
@@ -259,6 +263,25 @@ def create_rig_from_prompt(
             for b in chain_plan
         )
         print(f"  Planned {len(chain_plan)} block(s): {chosen}", flush=True)
+
+    # build_plan_library() already scopes pass 1's candidates to buildable
+    # blocks, but the model can still ignore that and name something from
+    # its own training-data knowledge of HeadRush terminology (the schema
+    # has no hard enum over 1,208 names to stop it). Catching that here -
+    # before spending a second LLM call on it - turns a cryptic compile-time
+    # RigBuilderError into a clear, immediate one.
+    unbuildable = [
+        (i, agent.structural_block_name(block))
+        for i, block in enumerate(chain_plan)
+        if not builder.can_build(agent.structural_block_name(block) or "")
+    ]
+    if unbuildable:
+        detail = ", ".join(f"#{i} '{name}'" for i, name in unbuildable)
+        raise RigAIAgentError(
+            f"Chain plan picked block(s) with no structural template available: {detail}. "
+            "These exist in the parameter catalog but were never captured in a donor rig "
+            "or a Blocks/ dump, so they can't be built."
+        )
 
     if chain_plan:
         print("[4/5] Pass 2/2: requesting parameter values from LLM ...", flush=True)
