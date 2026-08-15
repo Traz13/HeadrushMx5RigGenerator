@@ -1,10 +1,10 @@
 # HeadRush MX5 Rig Generator
 
-Generates HeadRush MX5 `.rig` files from a plain-English prompt, using an LLM to plan
-the signal chain and a template-driven builder to turn that plan into a real,
-device-loadable rig file — assembled from **structural templates harvested from real
-`.rig` files and raw per-block dumps captured from the device**, not guessed from
-scratch.
+Generates HeadRush MX5 `.rig` files from a plain-English prompt, using an LLM in two
+passes — plan the chain, then fill in its parameters — and a template-driven builder
+to turn that plan into a real, device-loadable rig file — assembled from **structural
+templates harvested from real `.rig` files and raw per-block dumps captured from the
+device**, not guessed from scratch.
 
 ## Setup
 
@@ -24,13 +24,19 @@ OPENAI_API_KEY=sk-...
 python prompt_rig.py "warm clean tone with a slapback delay and a bit of spring reverb"
 ```
 
-Optional flags:
+Or launch the desktop GUI (see [GUI](#gui) below):
+
+```
+python run_gui.py
+```
+
+Optional CLI flags:
 
 | Flag | Default | Purpose |
 |---|---|---|
 | `--rig-dir` | `./Rigs` | Directory of donor `.rig` files used as structural templates |
 | `--output-dir` | `./OutRigs` | Where the generated `.rig` (and `.spec.json`) are written |
-| `--model` | `gpt-5` | OpenAI model used to plan the rig |
+| `--model` | `gpt-5-mini` | OpenAI model used for both LLM passes |
 | `--no-spec` | off | Skip writing the intermediate `<name>.spec.json` |
 | `--quiet` | off | Suppress the step-by-step progress output described below |
 
@@ -42,9 +48,19 @@ Two files are written per run into `--output-dir`:
 ## Pipeline: from `prompt_rig.py` to a written `.rig` file
 
 The whole run is one call to `create_rig_from_prompt()` in
-[prompt_rig.py](prompt_rig.py), which drives four stages. With progress
-output enabled (the default), each stage prints a `[n/4]` marker so a long-running
-call never looks hung.
+[prompt_rig.py](prompt_rig.py), which drives five stages across **two LLM calls**
+instead of one. With progress output enabled (the default), each stage prints a
+`[n/5]` marker so a long-running call never looks hung.
+
+Splitting generation into two passes exists because of one fact about the embedded
+library: **every model within a block shares an identical parameter signature** —
+verified across all 138 block types, 1,208 models. "Model" only ever changes which
+names are available to pick from; it never changes the parameter shape. A single
+call that hands the model the full per-model library (~526 KB, ~131K tokens) just to
+plan AND fill values in one shot pays for over a thousand parameter lists it never
+uses. Passing 1 only needs block/model *names* (~24 KB, ~6K tokens) to decide the
+chain; pass 2 only needs the real parameters for the handful of blocks pass 1 chose
+(typically a few KB).
 
 ```mermaid
 sequenceDiagram
@@ -52,129 +68,143 @@ sequenceDiagram
     participant Agent as RigAIAgent
     participant OpenAI as OpenAI API
     participant Builder as RigBuilder
-    participant Disk as Rigs/ Blocks/ OutRigs/
+    participant Disk as Rigs/ Blocks/ .cache/ OutRigs/
 
-    CLI->>Agent: [1/4] RigAIAgent(RigAIAgentConfig)
-    CLI->>OpenAI: [2/4] call_llm_for_rig_spec(prompt)
-    Note right of CLI: system prompt + full HeadRush<br/>library JSON + strict json_schema
-    OpenAI-->>CLI: rig spec JSON
-    CLI->>Agent: [3/4] plan_from_llm_json(json)
-    Agent->>Agent: normalize_spec / validate_spec<br/>(per chain entry)
-    CLI->>Agent: [4/4] compile_spec(spec, out_path)
-    Agent->>Builder: RigBuilder(rig_dir, layout_mode)
-    Builder->>Disk: scan 270 donor .rig files
-    Builder->>Disk: scan Blocks/*/*.block (gap-fill)
-    Agent->>Builder: set_meta / clear_chain
+    CLI->>Agent: [1/5] RigAIAgent(RigAIAgentConfig)
+    CLI->>Builder: [2/5] RigBuilder(rig_dir, layout_mode)
+    Builder->>Disk: load registry from .cache/ (hit) or<br/>scan 270 donor rigs + Blocks/ dumps (miss)
+    CLI->>OpenAI: [3/5] call_llm_for_chain_plan(prompt)
+    Note right of CLI: plan_system_prompt + block/model<br/>NAME index only (~6K tokens) + strict schema
+    OpenAI-->>CLI: chain plan JSON (kind/model/preset - no params)
+    CLI->>Agent: normalize_spec / normalize_block_identity
+    CLI->>Agent: build_fill_reference(chain_plan, builder)
+    Agent->>Builder: get_param_range() per candidate param
+    CLI->>OpenAI: [4/5] call_llm_for_param_fill(chain_plan)
+    Note right of CLI: fill_system_prompt + per-block param<br/>ids/labels + mined ranges (a few KB)
+    OpenAI-->>CLI: param values JSON, keyed by chain index
+    CLI->>Agent: merge_plan_and_fill -> plan_from_spec_dict<br/>(validate_spec)
+    CLI->>Agent: [5/5] compile_spec(spec, out_path, builder=builder)
     loop each chain entry
         Agent->>Builder: add_comp / add_amp / add_ir / ...
-        Builder->>Builder: resolve template, pick slot,<br/>validate + apply params
+        Builder->>Builder: resolve template, pick slot,<br/>validate + apply params,<br/>warn on mined-range outliers
     end
     Agent->>Builder: export(out_path)
     Builder->>Disk: write <name>.rig
     CLI->>Disk: write <name>.spec.json
 ```
 
-### [1/4] Initialize the agent
+### [1/5] Initialize the agent
 
 `RigAIAgent(RigAIAgentConfig(rig_dir=..., layout_mode="compact", verbose=...))`
 ([rig_ai_agent.py](rig_ai_agent.py)) is created. This is just configuration at this
 point — no filesystem or network I/O yet. It wraps `LIBRARY`, the embedded,
-PDF-derived catalog of every HeadRush block/model/parameter
-([headrush_effects_library_embedded.py](headrush_effects_library_embedded.py)).
+PDF-derived catalog of every HeadRush block/model/parameter (20 categories, 138
+block types, 1,208 models, 11,537 parameters —
+[headrush_effects_library_embedded.py](headrush_effects_library_embedded.py)).
 
-### [2/4] Ask the LLM for a rig spec
+### [2/5] Prepare the template registry
 
-`call_llm_for_rig_spec()` in [prompt_rig.py](prompt_rig.py):
+A [rig_builder.py](rig_builder.py) `RigBuilder(rig_dir, blocks_dir, layout_mode,
+verbose)` is constructed once, up front, and reused for the rest of the run (both
+pass 2's range hints and the final compile) rather than rebuilt per use.
+
+Building the registry is what makes generated rigs structurally valid for the real
+device instead of hand-guessed JSON — but it's also fully deterministic given
+`Rigs/` and `Blocks/`, so it's cached to disk (`compute_registry_fingerprint`,
+`get_registry_cache_status`, `build_registry_cache`) and only actually rescanned
+when those folders change:
+
+1. **Check the cache.** A fingerprint (file paths + sizes + mtimes — no file
+   contents, so this is cheap even on a cache miss) is compared against
+   `.cache/template_registry_<hash>.json`, one file per distinct `(rig_dir,
+   blocks_dir)` pair. A match skips straight to step 5.
+2. **Scan every donor rig.** All 270 `.rig` files in `Rigs/` are parsed. One example
+   node is kept per block type actually seen in a real factory rig (first-seen
+   wins, currently 53 block types); every rig's chain slot placement (1–11) is
+   tallied (`slot_counts`); and every numeric parameter value across every rig is
+   folded into a running min/max/count per `(block, param_id)` — `param_ranges`.
+3. **Fill the gaps from real device dumps.** The 270 factory rigs only exercise
+   ~53 of the device's block types — blocks like Gate, IR, or Panner never happen
+   to appear in a saved factory patch. For each block type still missing,
+   `_scan_block_dumps()` reads one representative `.block` file from the matching
+   `Blocks/<TYPE>/` folder (86 folders, captured directly from the device) and
+   `_apply_block_envelope()` adds the `PresetName`/`On`/`Colour` wrapper fields a
+   raw dump doesn't have — bringing the registry to 100 block types total, and
+   contributing a (single-sample) range for each gap-filled block's parameters.
+4. Builds normalized name indexes against the embedded PDF library so
+   loosely-typed block/model names resolve to the library's canonical spelling.
+5. **Write the cache** (skipped on a hit) so the next `RigBuilder(...)` — even in a
+   fresh process — skips straight back to step 1.
+
+`RigBuilder.get_param_range(display_name, param_id)` / `describe_param_ranges()`
+query the mined data (alias-aware: tries `Mid`↔`Middle`, primary↔secondary `...2`
+before giving up). This is *empirically observed* data — "what real presets
+happened to use" — never a device-declared limit, which matters later in step 5.
+
+### [3/5] Pass 1 — plan the chain
+
+`call_llm_for_chain_plan()` in [prompt_rig.py](prompt_rig.py):
 
 1. Reads `OPENAI_API_KEY` (loaded from `.env` via `python-dotenv` at import time).
-2. Loads `get_prompt_library()` — a trimmed view of the embedded library
-   (20 categories, ~86 block types, every model and every parameter's `id` +
-   `display` label) with only unused metadata (`title`/`subtitle`/top-level
-   `stats`/the `*_count` fields) stripped out. Every name the model might need to
-   reference is still present; local validation still uses the full, untrimmed
-   `get_library()`/`LIBRARY` separately. Cached after the first call.
-3. Builds the **system prompt** (`agent.system_prompt()`): hard rules telling the
-   model to output a normalized JSON *rig spec* (not raw `.rig` structure), use only
-   exact names from the supplied library, keep to a single linear chain, and prefer
-   conservative/playable parameter values.
-4. Builds the **user prompt** as *static content first, variable request last*: the
-   strict output rules and the full trimmed library JSON come first, and the user's
-   actual request is appended at the very end. This ordering matters — every call
-   shares an identical, very long prefix, which is what lets OpenAI's automatic
-   prompt caching apply to the ~99% of the message that never changes between runs.
-   Putting the variable text first (the old behavior) would break that prefix match
-   on every single call.
+2. Builds `agent.build_plan_library()` — category → block → the list of model/preset
+   names to pick from, with **no parameter data at all** (see above for why that's
+   safe to omit here).
+3. Builds `agent.plan_system_prompt()` — hard rules scoped to *identity* decisions
+   only (`RigAIAgent.PLAN_RULE_KEYS`): use only exact library names, one linear
+   chain, correct field for each kind (`display_name` vs. `model_type` vs.
+   `cab_type` vs. `ir_value`), no parameters yet.
+4. Builds the user prompt as *static content first, variable request last*: the
+   rules and plan library come first, the user's actual request last. This ordering
+   matters — every call to this pass shares an identical, long prefix, which is
+   what lets OpenAI's automatic prompt caching apply to the part that never changes
+   between runs.
 5. Sends both to `client.responses.create()` with a strict JSON Schema
-   (`rig_spec_schema`) describing the expected shape — `meta` (name/author/color/tempo),
-   `layout_mode`, and a `chain` array of blocks with `kind`, `display_name`,
-   `preset_name`, `model_type`, `cab_type`, `ir_value`, `section`, and `params`.
+   (`PLAN_SCHEMA`) — `meta`, `layout_mode`, and a `chain` array of
+   `kind`/`display_name`/`preset_name`/`model_type`/`cab_type`/`ir_value`/`section`.
+   Deliberately no `params` property in this schema.
+6. The parsed plan is run through `normalize_spec()` and, per entry,
+   `normalize_block_identity()` — cleaning up naming mistakes like `"Default Gate"`
+   → `display_name="Gate"` — *before* pass 2 needs to resolve these names against
+   the library.
 
-This network call is still the slow part of the whole pipeline — the prompt is
-large, so a single request can take a while, especially on the first call before
-any caching benefit kicks in. With progress output on, the prompt size and elapsed
-time are printed around this call so it's clear the process is working, not stuck.
+### [4/5] Pass 2 — fill in parameter values
 
-6. The raw JSON text response is sanity-parsed and returned.
+`call_llm_for_param_fill()`:
 
-### [3/4] Parse and validate the LLM's spec
+1. `agent.build_fill_reference(chain_plan, builder)` resolves each block pass 1
+   chose back to its real parameter ids + display labels
+   (`param_defs_for_lookup()` — reusing `resolve_library_entry()`'s fuzzy matching),
+   and attaches a `"range": [min, max]` hint from the mined `param_ranges` wherever
+   at least 5 real samples back it up (`RigAIAgent.FILL_RANGE_MIN_SAMPLES`).
+2. Builds `agent.fill_system_prompt()` — rules scoped to *parameter values* only
+   (`RigAIAgent.FILL_RULE_KEYS`): don't invent param names, use the given shape,
+   prefer conservative/playable values, and treat any `"range"` hint as a strong
+   (not hard) signal.
+3. Sends both to OpenAI with a strict JSON Schema (`FILL_SCHEMA`) — a `chain` array
+   of `{"index": ..., "params": [...]}`. This whole request is typically a few KB,
+   since it's scoped to only the blocks pass 1 picked (5–8, usually).
+4. `agent.merge_plan_and_fill()` combines pass 1's identities with pass 2's values,
+   matched by the explicit `index` pass 2 echoes back (not array position), so a
+   dropped or reordered entry is left with empty params instead of silently
+   attaching the wrong values to the wrong block.
 
-`agent.plan_from_llm_json()`:
+The merged result goes through `agent.plan_from_spec_dict()` — the same
+`normalize_spec()` / `validate_spec()` the old single-pass pipeline used, unchanged.
+`validate_spec()` still does everything it always did: converts the `params` array
+to a dict, re-runs `normalize_block_params()` (common aliases like `Output`→`Gain`)
+and `normalize_block_identity()`, and validates **amp** blocks resolve to a real
+model with every param belonging to it, while other kinds are soft-validated.
 
-1. `json.loads()` the raw text into a `spec` dict.
-2. `normalize_spec()` fills in any missing `meta.author` / `meta.color` /
-   `meta.tempo` / `layout_mode` / `chain` from the agent's defaults.
-3. `validate_spec()` walks every chain entry and:
-   - Converts a `params` array (`[{"name":...,"value":...}]`) into a plain dict.
-   - `normalize_block_params()` — rewrites a small set of common aliases (e.g.
-     `Mid`→`Middle`, `Output`/`OutputLevel`→`Gain`, compressor `Level`/`Makeup`→`Gain`,
-     amp `Gain`→`GainA`, `Depth`→`TremDepth`).
-   - `normalize_block_identity()` — cleans up naming mistakes like `"Default Gate"`
-     → `display_name="Gate"`, and fills `model_type`/`cab_type`/`ir_value` from
-     `display_name` for amp/cab/ir entries.
-   - Kind-specific validation against the embedded library: **amp** blocks must
-     resolve to a real model (fuzzy-matched via `resolve_amp_model_name`) and every
-     param must belong to that model; **cab**/**ir** just need a type/value present;
-     other effect kinds are soft-validated (checked if the name resolves in the
-     library, otherwise left for `RigBuilder` to resolve).
+### [5/5] Compile the spec into a `.rig` file
 
-Any failure here raises `RigAIAgentError` with the invalid field/params called out.
+`agent.compile_spec(spec, out_path, builder=builder)` reuses the `RigBuilder` from
+step 2 (no second registry scan) to do the real construction work:
 
-### [4/4] Compile the spec into a `.rig` file
-
-`agent.compile_spec()` does the real construction work, entirely through
-[rig_builder.py](rig_builder.py)'s `RigBuilder`:
-
-**Building the template registry** (`RigBuilder.__init__`) — this is the part your
-question specifically calls out, since it's what makes generated rigs structurally
-valid for the real device instead of hand-guessed JSON:
-
-1. **Pick a donor rig.** Prefers `084 JUMP SWING.rig` or `259 FUNKY BASS.rig` in
-   `Rigs/`, else the first `.rig` file alphabetically. This donor supplies the outer
-   JSON envelope and the base `Chain`/`Rig`/`Input`/`Output` nodes that every
-   generated rig is built on top of.
-2. **Scan every donor rig.** All 270 `.rig` files in `Rigs/` are parsed, and one
-   example node is kept per block type actually seen in a real factory rig
-   (first-seen wins). Each block's chain slot (1–11) is also tallied
-   (`slot_counts`), which is how the builder later infers whether an unfamiliar
-   block belongs in the pre/amp/cab/post/volume section of the chain.
-3. **Fill the gaps from real device dumps.** The 270 factory rigs only exercise
-   roughly 50 of the device's actual block types — blocks like Gate, IR, or Panner
-   never happen to appear in a saved factory patch. For every block type still
-   missing, `_scan_block_library()` reads one representative `.block` file from the
-   matching `Blocks/<TYPE>/` folder (86 folders, captured directly from the device)
-   and keys it by the display name embedded in that file. Since a raw `.block` dump
-   only contains the tweakable parameters — not the `PresetName`/`On`/`Colour`
-   wrapper a `.rig` chain slot needs — `_apply_block_envelope()` adds those three
-   fields before the block is accepted into the registry.
-4. Builds normalized name indexes against the embedded PDF library so
-   loosely-typed block/model names (from the LLM or a caller) resolve to the
-   library's canonical spelling.
-
-**Applying the spec:**
-
-5. `builder.set_meta(name, author, color, tempo)` from `spec["meta"]`.
-6. `builder.clear_chain()`.
-7. For each chain entry, in order, `compile_spec` dispatches by `kind` to the
+1. `builder.set_meta(name, author, color, tempo)` from `spec["meta"]`, and
+   `builder.set_layout_mode(...)` in case pass 1 chose something other than the
+   default `"compact"`.
+2. `builder.clear_chain()`.
+3. For each chain entry, in order, `compile_spec` dispatches by `kind` to the
    matching builder method — `add_comp`, `add_overdrive`, `add_eq`, `add_wah`,
    `add_filter`, `add_modulation`, `add_delay`, `add_reverb`, `add_amp`, `add_cab`,
    `add_ir`, `add_volume`, or generic `add_block`. Each of these, via `_put_block()`:
@@ -187,12 +217,15 @@ valid for the real device instead of hand-guessed JSON:
    - Deep-copies the template node, sets `On.state`, sets `PresetName` (mirrored to
      `PresetName2` for stereo-paired blocks) if a preset was given.
    - Validates every supplied param against that block's real parameter set from the
-     embedded PDF library (expanded for primary/secondary and Mid/Middle aliasing) —
-     an unknown param raises `RigBuilderError` immediately rather than silently being
-     dropped or written somewhere wrong.
+     embedded PDF library — an unknown param raises `RigBuilderError` immediately.
+   - `_warn_on_param_range_outliers()` checks each value against the mined
+     `param_ranges` (padded ±20% of the observed span, skipped below 5 samples) and
+     logs an informational note if it's well outside what real presets used — never
+     blocking or clamping the build, since this is observed data, not a declared
+     device limit.
    - Writes each param value into the node and stores `(display_name, node)` in that
      chain slot.
-8. `builder.export(output_path)`:
+4. `builder.export(output_path)`:
    - `_build_patch()` assembles the final `Patch.children`: the base `Chain` /
      `Rig` / `Input` / `Output` nodes (copied from the donor, patched with the new
      name/tempo/output volume and each slot's `ModuleTypeN` string), plus every
@@ -203,18 +236,34 @@ valid for the real device instead of hand-guessed JSON:
    - The result is written to `<output_dir>/<SafeName>.rig` as the final,
      device-loadable file.
 
-Back in `create_rig_from_prompt()`, unless `--no-spec` was passed, the normalized
-spec from step 3 is also dumped to `<output_dir>/<SafeName>.spec.json`.
+Back in `create_rig_from_prompt()`, unless `--no-spec` was passed, the merged and
+validated spec is also dumped to `<output_dir>/<SafeName>.spec.json`.
 
 ## Progress output
 
-Because step 2's LLM call embeds the full ~550 KB library JSON in the prompt, it can
-take a while with no other feedback. By default the whole pipeline prints its
-progress: the `[1/4]`–`[4/4]` stage markers, prompt size and elapsed time around the
-OpenAI call, per-chain-entry validation, donor/block-library scan counts, and each
-chain slot as it's filled. Pass `--quiet` to suppress all of it, or construct
-`RigAIAgentConfig(..., verbose=False)` / `RigBuilder(..., verbose=False)` directly if
-you're driving the builder from your own script.
+By default the whole pipeline prints its progress: the `[1/5]`–`[5/5]` stage
+markers, prompt size and elapsed time around each of the two OpenAI calls, cache
+hit/miss for the template registry, per-chain-entry validation, and each chain slot
+as it's filled (plus any mined-range outlier notes from step 5). Pass `--quiet` to
+suppress all of it, or construct `RigAIAgentConfig(..., verbose=False)` /
+`RigBuilder(..., verbose=False)` directly if you're driving the builder from your
+own script.
+
+## GUI
+
+`python run_gui.py` launches a PySide6 desktop app ([gui/](gui/)) with three tabs:
+
+- **Generate** — the prompt box and a live progress view. Generation runs in a
+  separate `python desktop_bridge.py` subprocess ([gui/bridge.py](gui/bridge.py))
+  so the UI thread never blocks; its `[n/5]` stdout lines drive the same 5-stage
+  progress bar described above (`gui/generate_tab.py`'s `STAGE_RE`/`STAGE_LABELS` —
+  keep these in sync with `prompt_rig.py`'s stage count if that ever changes again).
+- **History** — browses previously generated rigs in the output directory.
+- **Settings** — rig/output directories, default model, and a **Template Cache**
+  panel showing whether the on-disk registry cache (see step 2 above) exists and is
+  fresh for the current `Rigs/`/`Blocks/` paths, with a Build/Rebuild Cache button
+  that runs the scan on a background `QThread` (`gui/cache_worker.py`) so it never
+  blocks the UI.
 
 ## Other files in this repo
 
@@ -231,3 +280,7 @@ you're driving the builder from your own script.
 - [builder_test_clean.py](builder_test_clean.py) /
   [builder_test_clean_reverb.py](builder_test_clean_reverb.py) — small scripts that
   exercise `RigBuilder` directly, without the LLM/agent layer.
+- [desktop_bridge.py](desktop_bridge.py) — thin CLI entry point the GUI's
+  `RigGenerationWorker` shells out to; calls `create_rig_from_prompt()` directly
+  (no logic duplicated from `prompt_rig.py`) and prints one final
+  `RIG_RESULT_JSON:`-prefixed line the GUI parses for success/failure.
