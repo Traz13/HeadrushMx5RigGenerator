@@ -36,7 +36,7 @@ class RigBuilderError(Exception):
 # full RigBuilder (e.g. from a GUI settings screen).
 # ---------------------------------------------------------------------------
 
-CACHE_SCHEMA_VERSION = 1
+CACHE_SCHEMA_VERSION = 2
 DEFAULT_CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".cache")
 
 _EXCLUDED_TEMPLATE_FILES: Set[str] = set()
@@ -46,6 +46,40 @@ _BLOCK_ENVELOPE_DEFAULTS = {
     "On": {"state": True, "type": 1},
     "Colour": {"string": "Blue", "type": 4},
 }
+
+# Wrapper/selector fields that aren't a continuous, rangeable setting - a
+# model index, a preset label, an on/off state, a doubling toggle. Everything
+# else with numeric type 0 is a real knob and gets its observed min/max mined.
+_NON_TWEAKABLE_CHILDREN = {
+    "On",
+    "Colour",
+    "PresetName",
+    "PresetName2",
+    "DoubleStates",
+    "Doubling",
+    "Type",
+    "Type2",
+    "CabType",
+    "CabType2",
+    "IR",
+    "IR2",
+}
+
+# The device's own numeric-value type tag (as opposed to type 1 = boolean
+# state, type 4/8 = string). Only type-0 children carry a "value" worth
+# range-mining.
+_NUMERIC_CHILD_TYPE = 0
+
+# Range-outlier warning tuning (see RigBuilder._warn_on_param_range_outliers).
+# Below this many real samples, an observed "range" is just 1-4 arbitrary
+# captured values, not evidence of a real span - too thin to warn from.
+_RANGE_WARNING_MIN_SAMPLES = 5
+# Padding beyond the observed [min, max] before flagging a value, since the
+# mined range is "what real presets happened to use", not a device-declared
+# limit - proportional to the observed span so it scales with each
+# parameter's own units (a 0-100 knob vs. a -60..0 dB threshold).
+_RANGE_WARNING_PAD_FRACTION = 0.2
+_RANGE_WARNING_PAD_FLOOR = 1.0
 
 
 def _noop_log(_message: str) -> None:
@@ -98,12 +132,51 @@ def cache_file_path(rig_dir: str, blocks_dir: str, cache_dir: Optional[str] = No
     return os.path.join(cache_dir, f"template_registry_{digest}.json")
 
 
-def _scan_block_dumps(blocks_dir: str, log=_noop_log) -> Dict[str, Dict[str, Any]]:
+def _record_param_range(
+    param_ranges: Dict[str, Dict[str, Dict[str, Any]]], block_name: str, node: Dict[str, Any]
+) -> None:
+    """Fold one block instance's numeric child values into the running
+    min/max/count per (block_name, param_id). Values can legitimately be
+    negative (compressor Threshold, EQ cut, Pan, ...), so this is a plain
+    numeric min/max - no assumption that 0 is a floor.
+    """
+    if not isinstance(node, dict):
+        return
+    children = node.get("children", {})
+    if not isinstance(children, dict):
+        return
+    block_stats = param_ranges.setdefault(block_name, {})
+    for child_name, child in children.items():
+        if child_name in _NON_TWEAKABLE_CHILDREN:
+            continue
+        if not isinstance(child, dict) or child.get("type") != _NUMERIC_CHILD_TYPE:
+            continue
+        value = child.get("value")
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            continue
+        stat = block_stats.get(child_name)
+        if stat is None:
+            block_stats[child_name] = {"min": value, "max": value, "count": 1}
+        else:
+            if value < stat["min"]:
+                stat["min"] = value
+            if value > stat["max"]:
+                stat["max"] = value
+            stat["count"] += 1
+
+
+def _scan_block_dumps(
+    blocks_dir: str,
+    log=_noop_log,
+    param_ranges: Optional[Dict[str, Dict[str, Dict[str, Any]]]] = None,
+) -> Dict[str, Dict[str, Any]]:
     """
     Loads raw per-block dumps captured from the device (Blocks/<TYPE>/*.block).
     Each file is keyed by the block's canonical display name in content.data;
     only one file per block type is needed since we just need the parameter
     structure (child names/types) - actual values get overwritten by callers.
+    When `param_ranges` is given, each dump's values are also folded in as a
+    (single-sample) data point for blocks that never show up in a donor rig.
     """
     library: Dict[str, Dict[str, Any]] = {}
     if not os.path.isdir(blocks_dir):
@@ -125,8 +198,12 @@ def _scan_block_dumps(blocks_dir: str, log=_noop_log) -> Dict[str, Dict[str, Any
         except Exception:
             continue
         for display_name, node in data.items():
-            if display_name not in library and isinstance(node, dict):
+            if not isinstance(node, dict):
+                continue
+            if display_name not in library:
                 library[display_name] = copy.deepcopy(node)
+            if param_ranges is not None:
+                _record_param_range(param_ranges, display_name, node)
 
     return library
 
@@ -154,6 +231,10 @@ def scan_template_registry(rig_dir: str, blocks_dir: str, log=_noop_log) -> Dict
     """
     templates: Dict[str, Dict[str, Any]] = {}
     slot_counts: Dict[str, Counter] = defaultdict(Counter)
+    # Every rig's actual values are folded in here (not just first-seen, the
+    # way `templates` works), since a min/max needs the full spread across
+    # every real patch that ever used a given block.
+    param_ranges: Dict[str, Dict[str, Dict[str, Any]]] = {}
 
     rig_paths = sorted(glob.glob(os.path.join(rig_dir, "*.rig")))
     log(f"Scanning {len(rig_paths)} donor rig files in {rig_dir} ...")
@@ -176,6 +257,7 @@ def scan_template_registry(rig_dir: str, blocks_dir: str, log=_noop_log) -> Dict
         for name, node in children.items():
             if name not in templates:
                 templates[name] = copy.deepcopy(node)
+            _record_param_range(param_ranges, name, node)
 
         for slot in range(1, 12):
             key = f"ModuleType{slot}"
@@ -191,8 +273,9 @@ def scan_template_registry(rig_dir: str, blocks_dir: str, log=_noop_log) -> Dict
     # The 270 factory rigs only exercise ~50 of the device's block types, so
     # blocks that never happen to appear in a saved patch (Gate, IR, AIR
     # Delay, ...) have no structural donor above. Fill those gaps with the
-    # real per-block dumps captured from the device in Blocks/.
-    block_library = _scan_block_dumps(blocks_dir, log)
+    # real per-block dumps captured from the device in Blocks/. Those dumps
+    # also contribute a (single-sample) range for blocks with no donor rigs.
+    block_library = _scan_block_dumps(blocks_dir, log, param_ranges=param_ranges)
     filled = 0
     for name, node in block_library.items():
         if name not in templates:
@@ -201,9 +284,13 @@ def scan_template_registry(rig_dir: str, blocks_dir: str, log=_noop_log) -> Dict
     if filled:
         log(f"Filled {filled} block type(s) missing from donor rigs using Blocks/ dumps.")
 
+    range_count = sum(len(params) for params in param_ranges.values())
+    log(f"Mined {range_count} parameter range(s) across {len(param_ranges)} block(s).")
+
     return {
         "templates": templates,
         "slot_counts": {k: dict(v) for k, v in slot_counts.items()},
+        "param_ranges": param_ranges,
     }
 
 
@@ -716,6 +803,57 @@ class RigBuilder:
     def list_block_presets(self, display_name: str) -> List[str]:
         return self._block_presets(display_name)
 
+    # ---------- mined parameter ranges ----------
+
+    def get_param_range(self, display_name: str, param_id: str) -> Optional[Dict[str, Any]]:
+        """Look up the empirically observed min/max/count for a parameter,
+        mined from every donor .rig + Blocks/ dump (registry["param_ranges"]).
+
+        This is NOT a device-declared limit - nothing in the PDF library or
+        the raw dumps states a real min/max - it's "the range real captured
+        presets actually used", so treat it as a plausibility signal, not a
+        hard bound. Returns None if the parameter was never observed with a
+        numeric value anywhere in the corpus.
+        """
+        template_name = self._resolve_template_name(display_name)
+        block_ranges = self.registry.get("param_ranges", {}).get(template_name, {})
+        if not block_ranges:
+            return None
+
+        for candidate in self._param_range_candidates(param_id):
+            stat = block_ranges.get(candidate)
+            if stat is not None:
+                return {**stat, "block": template_name, "param": candidate}
+        return None
+
+    def _param_range_candidates(self, param_id: str) -> List[str]:
+        """Try the same aliases `_resolve_child_name` uses when writing a
+        value (Mid<->Middle, primary<->secondary "2" suffix), in priority
+        order, so a lookup finds real data even under the "other" spelling.
+        """
+        candidates = [param_id]
+        mapped = self.USER_PARAM_ALIASES.get(param_id)
+        if mapped:
+            candidates.append(mapped)
+        swap = {"Middle": "Mid", "Mid": "Middle", "Middle2": "Mid2", "Mid2": "Middle2"}.get(param_id)
+        if swap:
+            candidates.append(swap)
+        candidates.append(param_id[:-1] if param_id.endswith("2") else f"{param_id}2")
+
+        seen: Set[str] = set()
+        ordered: List[str] = []
+        for c in candidates:
+            if c not in seen:
+                seen.add(c)
+                ordered.append(c)
+        return ordered
+
+    def describe_param_ranges(self, display_name: str) -> Dict[str, Dict[str, Any]]:
+        """All mined ranges for a block, keyed by the raw parameter id as
+        observed (no aliasing) - useful for inspecting what was actually mined."""
+        template_name = self._resolve_template_name(display_name)
+        return copy.deepcopy(self.registry.get("param_ranges", {}).get(template_name, {}))
+
     def clear_chain(self):
         self._slots = {}
         return self
@@ -984,9 +1122,35 @@ class RigBuilder:
             allowed = self._validate_model_params(model_name, node, params, validate_kind)
 
         if params:
+            self._warn_on_param_range_outliers(display_name, params)
             self._apply_params(node, params, allowed)
         self._slots[slot] = (display_name, node)
         return self
+
+    def _warn_on_param_range_outliers(self, display_name: str, params: Dict[str, Any]) -> None:
+        """Informational-only check against param_ranges mined from real
+        donor rigs/Blocks dumps (see scan_template_registry). This is NOT a
+        device-declared limit - e.g. Amp.GainA2 is only ever observed as
+        38-100 across 266 real presets, but GainA (its primary-side twin) is
+        observed as 0-100, so a hard floor of 38 would almost certainly be
+        wrong. This only logs via self._log (visible unless verbose=False)
+        and never blocks or clamps a build. Skipped for params backed by too
+        few real samples to say anything meaningful.
+        """
+        for name, value in params.items():
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                continue
+            stat = self.get_param_range(display_name, name)
+            if stat is None or stat["count"] < _RANGE_WARNING_MIN_SAMPLES:
+                continue
+            span = stat["max"] - stat["min"]
+            pad = max(span * _RANGE_WARNING_PAD_FRACTION, _RANGE_WARNING_PAD_FLOOR)
+            if value < stat["min"] - pad or value > stat["max"] + pad:
+                self._log(
+                    f"  note: {display_name}.{name}={value!r} is outside the range "
+                    f"[{stat['min']}, {stat['max']}] observed across {stat['count']} real "
+                    f"presets (informational only, not enforced)."
+                )
 
     # ---------- public block API ----------
 
