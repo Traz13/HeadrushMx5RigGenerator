@@ -1,10 +1,12 @@
 import copy
 import glob
+import hashlib
 import json
 import os
 import re
 import uuid
 from collections import Counter, defaultdict
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 try:
@@ -17,6 +19,332 @@ except ImportError as exc:  # pragma: no cover
 
 class RigBuilderError(Exception):
     pass
+
+
+# ---------------------------------------------------------------------------
+# Template registry cache
+#
+# RigBuilder's structural template registry (block node templates + chain
+# slot histogram harvested from every donor .rig file, gap-filled from
+# Blocks/) is fully deterministic - it depends only on the contents of
+# rig_dir/blocks_dir, never on the prompt being compiled. Scanning it from
+# scratch means parsing ~270 donor .rig files plus one dump per Blocks/
+# subfolder (~86 more) on every single RigBuilder() construction, which
+# happens once per generation. These module-level functions let that scan
+# run once and be reused from an on-disk cache until the source files
+# actually change, and let the cache be inspected/rebuilt without needing a
+# full RigBuilder (e.g. from a GUI settings screen).
+# ---------------------------------------------------------------------------
+
+CACHE_SCHEMA_VERSION = 1
+DEFAULT_CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".cache")
+
+_EXCLUDED_TEMPLATE_FILES: Set[str] = set()
+
+_BLOCK_ENVELOPE_DEFAULTS = {
+    "PresetName": {"string": "+DEFAULT", "type": 8},
+    "On": {"state": True, "type": 1},
+    "Colour": {"string": "Blue", "type": 4},
+}
+
+
+def _noop_log(_message: str) -> None:
+    pass
+
+
+def _resolve_dir(path: str, fallback_subdir: str, exists_check) -> str:
+    """Mirrors RigBuilder's original donor-dir fallback: if `path` doesn't
+    exist, fall back to <repo_root>/<fallback_subdir>."""
+    if exists_check(path):
+        return path
+    fallback = os.path.join(os.path.dirname(os.path.abspath(__file__)), fallback_subdir)
+    if exists_check(fallback):
+        return fallback
+    return path
+
+
+def _cache_source_files(rig_dir: str, blocks_dir: str) -> List[str]:
+    files = sorted(glob.glob(os.path.join(rig_dir, "*.rig")))
+    if os.path.isdir(blocks_dir):
+        for entry in sorted(os.listdir(blocks_dir)):
+            block_dir = os.path.join(blocks_dir, entry)
+            if os.path.isdir(block_dir):
+                files.extend(sorted(glob.glob(os.path.join(block_dir, "*.block"))))
+    return files
+
+
+def compute_registry_fingerprint(rig_dir: str, blocks_dir: str) -> str:
+    """Cheap fingerprint (filenames + sizes + mtimes, no file contents) used
+    to decide whether a cached template registry is still valid. Only stats
+    the source files, so this is safe to call on every RigBuilder()
+    construction and every UI status check.
+    """
+    stat_rows = []
+    for path in _cache_source_files(rig_dir, blocks_dir):
+        try:
+            st = os.stat(path)
+        except OSError:
+            continue
+        stat_rows.append([os.path.abspath(path), st.st_size, st.st_mtime_ns])
+    stat_rows.sort()
+    payload = json.dumps({"version": CACHE_SCHEMA_VERSION, "files": stat_rows})
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def cache_file_path(rig_dir: str, blocks_dir: str, cache_dir: Optional[str] = None) -> str:
+    cache_dir = cache_dir or DEFAULT_CACHE_DIR
+    key = f"{os.path.abspath(rig_dir)}|{os.path.abspath(blocks_dir)}|v{CACHE_SCHEMA_VERSION}"
+    digest = hashlib.sha1(key.encode("utf-8")).hexdigest()[:16]
+    return os.path.join(cache_dir, f"template_registry_{digest}.json")
+
+
+def _scan_block_dumps(blocks_dir: str, log=_noop_log) -> Dict[str, Dict[str, Any]]:
+    """
+    Loads raw per-block dumps captured from the device (Blocks/<TYPE>/*.block).
+    Each file is keyed by the block's canonical display name in content.data;
+    only one file per block type is needed since we just need the parameter
+    structure (child names/types) - actual values get overwritten by callers.
+    """
+    library: Dict[str, Dict[str, Any]] = {}
+    if not os.path.isdir(blocks_dir):
+        return library
+
+    log(f"Scanning block dumps in {blocks_dir} ...")
+    for entry in sorted(os.listdir(blocks_dir)):
+        block_dir = os.path.join(blocks_dir, entry)
+        if not os.path.isdir(block_dir):
+            continue
+        files = sorted(glob.glob(os.path.join(block_dir, "*.block")))
+        if not files:
+            continue
+        try:
+            with open(files[0], "r", encoding="utf-8") as f:
+                outer = json.load(f)
+            content = json.loads(outer["content"])
+            data = content.get("data", {})
+        except Exception:
+            continue
+        for display_name, node in data.items():
+            if display_name not in library and isinstance(node, dict):
+                library[display_name] = copy.deepcopy(node)
+
+    return library
+
+
+def _apply_block_envelope(node: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    A raw .block dump only has tweakable params, but a .rig chain slot also
+    carries PresetName/On/Colour wrapper fields. Add whichever are missing.
+    """
+    node = copy.deepcopy(node)
+    children = node.setdefault("children", {})
+    childorder = node.setdefault("childorder", [])
+    for field, default in _BLOCK_ENVELOPE_DEFAULTS.items():
+        if field not in children:
+            children[field] = copy.deepcopy(default)
+        if field not in childorder:
+            childorder.append(field)
+    return node
+
+
+def scan_template_registry(rig_dir: str, blocks_dir: str, log=_noop_log) -> Dict[str, Any]:
+    """Pure disk scan: donor .rig files -> block templates + chain-slot
+    histogram, gap-filled from Blocks/ dumps. Takes no RigBuilder instance,
+    so it can run standalone to build/rebuild the on-disk cache.
+    """
+    templates: Dict[str, Dict[str, Any]] = {}
+    slot_counts: Dict[str, Counter] = defaultdict(Counter)
+
+    rig_paths = sorted(glob.glob(os.path.join(rig_dir, "*.rig")))
+    log(f"Scanning {len(rig_paths)} donor rig files in {rig_dir} ...")
+    for i, path in enumerate(rig_paths, 1):
+        basename = os.path.basename(path)
+        if i % 50 == 0 or i == len(rig_paths):
+            log(f"  ...{i}/{len(rig_paths)} rig files scanned")
+        if basename in _EXCLUDED_TEMPLATE_FILES:
+            continue
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                outer = json.load(f)
+            content = json.loads(outer["content"])
+            patch = content["data"]["Patch"]
+            children = patch.get("children", {})
+            chain_children = children.get("Chain", {}).get("children", {})
+        except Exception:
+            continue
+
+        for name, node in children.items():
+            if name not in templates:
+                templates[name] = copy.deepcopy(node)
+
+        for slot in range(1, 12):
+            key = f"ModuleType{slot}"
+            module_name = chain_children.get(key, {}).get("string")
+            if module_name and module_name != "Empty Slot":
+                slot_counts[module_name][slot] += 1
+
+    if not templates:
+        raise RigBuilderError("No usable rig templates found in rig directory.")
+
+    log(f"Found {len(templates)} block templates across donor rigs.")
+
+    # The 270 factory rigs only exercise ~50 of the device's block types, so
+    # blocks that never happen to appear in a saved patch (Gate, IR, AIR
+    # Delay, ...) have no structural donor above. Fill those gaps with the
+    # real per-block dumps captured from the device in Blocks/.
+    block_library = _scan_block_dumps(blocks_dir, log)
+    filled = 0
+    for name, node in block_library.items():
+        if name not in templates:
+            templates[name] = _apply_block_envelope(node)
+            filled += 1
+    if filled:
+        log(f"Filled {filled} block type(s) missing from donor rigs using Blocks/ dumps.")
+
+    return {
+        "templates": templates,
+        "slot_counts": {k: dict(v) for k, v in slot_counts.items()},
+    }
+
+
+def read_registry_cache(cache_path: str) -> Optional[Dict[str, Any]]:
+    if not os.path.isfile(cache_path):
+        return None
+    try:
+        with open(cache_path, "r", encoding="utf-8") as f:
+            payload = json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return None
+    if payload.get("schema_version") != CACHE_SCHEMA_VERSION:
+        return None
+    registry = payload.get("registry")
+    if not isinstance(registry, dict) or "templates" not in registry:
+        return None
+    # JSON round-trips dict keys as strings; restore int slot numbers so
+    # callers comparing e.g. `best_slot == 6` behave the same as a fresh scan.
+    slot_counts = registry.get("slot_counts", {})
+    registry["slot_counts"] = {
+        block_name: {int(slot): count for slot, count in counts.items()}
+        for block_name, counts in slot_counts.items()
+    }
+    payload["registry"] = registry
+    return payload
+
+
+def write_registry_cache(
+    cache_path: str, rig_dir: str, blocks_dir: str, registry: Dict[str, Any]
+) -> Dict[str, Any]:
+    os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+    payload = {
+        "schema_version": CACHE_SCHEMA_VERSION,
+        "fingerprint": compute_registry_fingerprint(rig_dir, blocks_dir),
+        "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "rig_dir": os.path.abspath(rig_dir),
+        "blocks_dir": os.path.abspath(blocks_dir),
+        "template_count": len(registry.get("templates", {})),
+        "registry": registry,
+    }
+    # Write-then-rename so a reader never sees a half-written cache file.
+    tmp_path = cache_path + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f)
+    os.replace(tmp_path, cache_path)
+    return payload
+
+
+def _load_or_build_registry(
+    rig_dir: str,
+    blocks_dir: str,
+    cache_dir: str,
+    *,
+    use_cache: bool,
+    force_rebuild: bool,
+    log,
+) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    cache_path = cache_file_path(rig_dir, blocks_dir, cache_dir)
+
+    if use_cache and not force_rebuild:
+        cached = read_registry_cache(cache_path)
+        if cached and cached.get("fingerprint") == compute_registry_fingerprint(rig_dir, blocks_dir):
+            log(f"Template registry loaded from cache ({cache_path}).")
+            return cached["registry"], {
+                "cache_path": cache_path,
+                "cache_hit": True,
+                "built_at": cached.get("built_at"),
+                "template_count": cached.get("template_count"),
+            }
+
+    log("Building template registry from disk ...")
+    registry = scan_template_registry(rig_dir, blocks_dir, log=log)
+
+    status = {
+        "cache_path": cache_path,
+        "cache_hit": False,
+        "built_at": None,
+        "template_count": len(registry.get("templates", {})),
+    }
+    if use_cache:
+        payload = write_registry_cache(cache_path, rig_dir, blocks_dir, registry)
+        status["built_at"] = payload["built_at"]
+        log(f"Cached template registry -> {cache_path}")
+
+    return registry, status
+
+
+def get_registry_cache_status(
+    rig_dir: str = "./Rigs",
+    blocks_dir: str = "./Blocks",
+    cache_dir: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Cheap, read-only check: does a valid on-disk cache exist for this
+    rig_dir/blocks_dir pair? Only stats source files - never parses the 270+
+    donor rigs/block dumps - so this is safe to call every time a settings
+    screen opens or a directory field changes.
+    """
+    resolved_rig_dir = _resolve_dir(rig_dir, "Rigs", os.path.exists)
+    resolved_blocks_dir = _resolve_dir(blocks_dir, "Blocks", os.path.isdir)
+    cache_path = cache_file_path(resolved_rig_dir, resolved_blocks_dir, cache_dir)
+    cached = read_registry_cache(cache_path)
+    fingerprint = compute_registry_fingerprint(resolved_rig_dir, resolved_blocks_dir)
+    fresh = bool(cached and cached.get("fingerprint") == fingerprint)
+    return {
+        "rig_dir": resolved_rig_dir,
+        "blocks_dir": resolved_blocks_dir,
+        "cache_path": cache_path,
+        "exists": cached is not None,
+        "fresh": fresh,
+        "built_at": cached.get("built_at") if cached else None,
+        "template_count": cached.get("template_count") if cached else None,
+    }
+
+
+def build_registry_cache(
+    rig_dir: str = "./Rigs",
+    blocks_dir: str = "./Blocks",
+    cache_dir: Optional[str] = None,
+    verbose: bool = False,
+) -> Dict[str, Any]:
+    """Force a fresh disk scan and (re)write the template registry cache.
+    Standalone (no RigBuilder instance needed) so a 'Build/Rebuild Cache' UI
+    action doesn't also require a selectable donor rig.
+    """
+    resolved_rig_dir = _resolve_dir(rig_dir, "Rigs", os.path.exists)
+    resolved_blocks_dir = _resolve_dir(blocks_dir, "Blocks", os.path.isdir)
+    log = (lambda msg: print(msg, flush=True)) if verbose else _noop_log
+
+    registry = scan_template_registry(resolved_rig_dir, resolved_blocks_dir, log=log)
+    cache_path = cache_file_path(resolved_rig_dir, resolved_blocks_dir, cache_dir)
+    payload = write_registry_cache(cache_path, resolved_rig_dir, resolved_blocks_dir, registry)
+
+    return {
+        "rig_dir": resolved_rig_dir,
+        "blocks_dir": resolved_blocks_dir,
+        "cache_path": cache_path,
+        "exists": True,
+        "fresh": True,
+        "built_at": payload["built_at"],
+        "template_count": payload["template_count"],
+    }
 
 
 class RigBuilder:
@@ -35,7 +363,7 @@ class RigBuilder:
     """
 
     BASE_PATCH_ORDER = ["Chain", "Rig", "Input", "Output"]
-    EXCLUDED_TEMPLATE_FILES: Set[str] = set()
+    EXCLUDED_TEMPLATE_FILES: Set[str] = _EXCLUDED_TEMPLATE_FILES
 
     SLOT_FAMILIES = {
         "pre": [1, 2, 3, 4, 5],
@@ -115,11 +443,7 @@ class RigBuilder:
 
     # Wrapper fields every chain-slot block carries in a .rig file, but which
     # a raw device ".block" dump (a bare param snapshot) does not include.
-    BLOCK_ENVELOPE_DEFAULTS = {
-        "PresetName": {"string": "+DEFAULT", "type": 8},
-        "On": {"state": True, "type": 1},
-        "Colour": {"string": "Blue", "type": 4},
-    }
+    BLOCK_ENVELOPE_DEFAULTS = _BLOCK_ENVELOPE_DEFAULTS
 
     def __init__(
         self,
@@ -128,18 +452,14 @@ class RigBuilder:
         blocks_dir: str = "./Blocks",
         layout_mode: str = "compact",
         verbose: bool = False,
+        use_cache: bool = True,
+        cache_dir: Optional[str] = None,
+        force_rebuild_cache: bool = False,
     ):
         self.verbose = verbose
-        self.rig_dir = rig_dir
-        if not os.path.exists(self.rig_dir):
-            repo_rigs = os.path.join(os.path.dirname(__file__), "Rigs")
-            if os.path.exists(repo_rigs):
-                self.rig_dir = repo_rigs
-        self.blocks_dir = blocks_dir
-        if not os.path.isdir(self.blocks_dir):
-            repo_blocks = os.path.join(os.path.dirname(__file__), "Blocks")
-            if os.path.isdir(repo_blocks):
-                self.blocks_dir = repo_blocks
+        self.rig_dir = _resolve_dir(rig_dir, "Rigs", os.path.exists)
+        self.blocks_dir = _resolve_dir(blocks_dir, "Blocks", os.path.isdir)
+        self.cache_dir = cache_dir or DEFAULT_CACHE_DIR
         if layout_mode not in {"compact", "canonical"}:
             raise RigBuilderError("layout_mode must be 'compact' or 'canonical'")
         self.layout_mode = layout_mode
@@ -156,7 +476,14 @@ class RigBuilder:
         if not donor_children:
             raise RigBuilderError("Donor rig is missing Patch.children")
 
-        self.registry = self._scan_registry(self.rig_dir)
+        self.registry, self.cache_status = _load_or_build_registry(
+            self.rig_dir,
+            self.blocks_dir,
+            self.cache_dir,
+            use_cache=use_cache,
+            force_rebuild=force_rebuild_cache,
+            log=self._log,
+        )
         self.base_templates = self._build_base_templates(donor_children)
         self._normalized_pdf_model_index = self._build_pdf_model_index()
         self._normalized_pdf_block_index = self._build_pdf_block_index()
@@ -192,108 +519,6 @@ class RigBuilder:
             if os.path.basename(path) not in self.EXCLUDED_TEMPLATE_FILES:
                 return path
         return None
-
-    def _scan_registry(self, rig_dir: str) -> Dict[str, Any]:
-        templates: Dict[str, Dict[str, Any]] = {}
-        slot_counts: Dict[str, Counter] = defaultdict(Counter)
-
-        rig_paths = sorted(glob.glob(os.path.join(rig_dir, "*.rig")))
-        self._log(f"Scanning {len(rig_paths)} donor rig files in {rig_dir} ...")
-        for i, path in enumerate(rig_paths, 1):
-            basename = os.path.basename(path)
-            if self.verbose and (i % 50 == 0 or i == len(rig_paths)):
-                self._log(f"  ...{i}/{len(rig_paths)} rig files scanned")
-            if basename in self.EXCLUDED_TEMPLATE_FILES:
-                continue
-            try:
-                with open(path, "r", encoding="utf-8") as f:
-                    outer = json.load(f)
-                content = json.loads(outer["content"])
-                patch = content["data"]["Patch"]
-                children = patch.get("children", {})
-                chain_children = children.get("Chain", {}).get("children", {})
-            except Exception:
-                continue
-
-            for name, node in children.items():
-                if name not in templates:
-                    templates[name] = copy.deepcopy(node)
-
-            for slot in range(1, 12):
-                key = f"ModuleType{slot}"
-                module_name = chain_children.get(key, {}).get("string")
-                if module_name and module_name != "Empty Slot":
-                    slot_counts[module_name][slot] += 1
-
-        if not templates:
-            raise RigBuilderError("No usable rig templates found in rig directory.")
-
-        self._log(f"Found {len(templates)} block templates across donor rigs.")
-
-        # The 270 factory rigs only exercise ~50 of the device's block types, so
-        # blocks that never happen to appear in a saved patch (Gate, IR, AIR
-        # Delay, ...) have no structural donor above. Fill those gaps with the
-        # real per-block dumps captured from the device in Blocks/.
-        block_library = self._scan_block_library(self.blocks_dir)
-        filled = 0
-        for name, node in block_library.items():
-            if name not in templates:
-                templates[name] = self._apply_block_envelope(node)
-                filled += 1
-        if filled:
-            self._log(f"Filled {filled} block type(s) missing from donor rigs using Blocks/ dumps.")
-
-        return {
-            "templates": templates,
-            "slot_counts": {k: dict(v) for k, v in slot_counts.items()},
-        }
-
-    def _scan_block_library(self, blocks_dir: str) -> Dict[str, Dict[str, Any]]:
-        """
-        Loads raw per-block dumps captured from the device (Blocks/<TYPE>/*.block).
-        Each file is keyed by the block's canonical display name in content.data;
-        only one file per block type is needed since we just need the parameter
-        structure (child names/types) - actual values get overwritten by callers.
-        """
-        library: Dict[str, Dict[str, Any]] = {}
-        if not os.path.isdir(blocks_dir):
-            return library
-
-        self._log(f"Scanning block dumps in {blocks_dir} ...")
-        for entry in sorted(os.listdir(blocks_dir)):
-            block_dir = os.path.join(blocks_dir, entry)
-            if not os.path.isdir(block_dir):
-                continue
-            files = sorted(glob.glob(os.path.join(block_dir, "*.block")))
-            if not files:
-                continue
-            try:
-                with open(files[0], "r", encoding="utf-8") as f:
-                    outer = json.load(f)
-                content = json.loads(outer["content"])
-                data = content.get("data", {})
-            except Exception:
-                continue
-            for display_name, node in data.items():
-                if display_name not in library and isinstance(node, dict):
-                    library[display_name] = copy.deepcopy(node)
-
-        return library
-
-    def _apply_block_envelope(self, node: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        A raw .block dump only has tweakable params, but a .rig chain slot also
-        carries PresetName/On/Colour wrapper fields. Add whichever are missing.
-        """
-        node = copy.deepcopy(node)
-        children = node.setdefault("children", {})
-        childorder = node.setdefault("childorder", [])
-        for field, default in self.BLOCK_ENVELOPE_DEFAULTS.items():
-            if field not in children:
-                children[field] = copy.deepcopy(default)
-            if field not in childorder:
-                childorder.append(field)
-        return node
 
     def _build_base_templates(self, donor_children: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
         base = {}
